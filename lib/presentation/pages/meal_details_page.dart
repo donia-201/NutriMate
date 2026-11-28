@@ -2,7 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/app_theme.dart';
 import '../../core/network/ai_api_config.dart';
 import '../../core/network/dio_client.dart';
 import '../../data/dataresource/ai_remote_darasource.dart';
@@ -16,7 +15,9 @@ import '../cubit/ai_chat_cubit.dart';
 import 'ai_assistant_page.dart';
 import 'add_to_planner_sheet.dart';
 import 'cooking_details_page.dart';
+import '../widgets/ai/ai_style.dart';
 import '../widgets/bottom_nav.dart';
+import '../widgets/screen_app_bar.dart';
 
 class MealDetailsPage extends StatefulWidget {
   final MealModel meal;
@@ -182,15 +183,16 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     super.dispose();
   }
 
+  // Hero image height and how far the title card overlaps its bottom edge.
+  static const double _heroImageHeight = 180;
+  static const double _heroOverlap = 48;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        title: const Text('Recipe'),
-      ),
+      appBar: const ScreenAppBar(title: 'Recipe'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -223,204 +225,284 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         ),
       );
 
-  Widget _buildDetails(ColorScheme colors) => ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: Image.network(
-              _meal.strMealThumb,
-              height: 245,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                height: 245,
-                color: colors.surfaceContainerHighest,
-                child: const Icon(Icons.restaurant, size: 54),
-              ),
-            ),
-          ),
-          Transform.translate(
-            offset: const Offset(0, -28),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 18, 14, 18),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(26),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.07),
-                    blurRadius: 18,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _meal.strMeal,
-                          style: AppTheme.titleBold.copyWith(
-                            color: colors.onSurface,
-                            fontSize: 23,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          [
-                            _meal.strCategory ?? 'Recipe',
-                            _meal.strArea ?? 'International',
-                          ].join(' • '),
-                          style: AppTheme.small.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _isSavingFavorite ? null : _toggleFavorite,
-                    icon: Icon(
-                      _isFavorite ? Icons.favorite : Icons.favorite_border,
-                      color: _isFavorite ? Colors.redAccent : colors.primary,
-                      size: 29,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_detailsNotice != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                _detailsNotice!,
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
-              ),
-            ),
-          Transform.translate(
-            offset: const Offset(0, -18),
-            child: _nutritionCard(colors),
-          ),
-          const SizedBox(height: 2),
-          SizedBox(
-            height: 54,
-            child: FilledButton(
-              onPressed: () async {
-                await showAddToPlannerSheet(
-                  context,
-                  _meal,
-                  calories: _nutrition?.calories?.round() ?? 0,
-                );
-              },
-              child: const Text('Add to Planner'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _isSavingFavorite ? null : _toggleFavorite,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
-                  ),
-                  child: Text(
-                    _isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _isLogging ? null : _logAsEaten,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
-                  ),
-                  child: Text(_isLogging ? 'Logging...' : 'Log as eaten'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-  height: 52,
-  child: FilledButton.icon(
-    onPressed: _openHealthierAlternatives,
-    style: FilledButton.styleFrom(
-      backgroundColor: colors.primary,
-      foregroundColor: colors.onPrimary,
-      disabledBackgroundColor: colors.primary.withValues(alpha: 0.5),
-      disabledForegroundColor: colors.onPrimary.withValues(alpha: 0.7),
-      minimumSize: const Size.fromHeight(52),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-    ),
-    icon: const Icon(Icons.auto_awesome),
-    label: const Text('Make it healthier with AI'),
-  ),
-),
-          const SizedBox(height: 20),
-          InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => CookingDetailsPage(meal: _meal),
-              ),
-            ),
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Ingredients, steps & cooking video',
-                      style: AppTheme.small.copyWith(
-                        color: colors.onSurfaceVariant,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.keyboard_arrow_down, color: colors.onSurfaceVariant),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
+  Widget _buildDetails(ColorScheme colors) {
+    final meta = [
+      _meal.strCategory ?? 'Recipe',
+      _meal.strArea ?? 'International',
+      if (_nutrition?.scope == 'per_serving') '1 serving',
+    ].join(' · ');
 
-  Widget _nutritionCard(ColorScheme colors) {
-    final nutrition = _nutrition;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AiStyle.pagePadding,
+        8,
+        AiStyle.pagePadding,
+        28,
+      ),
+      children: [
+        _hero(colors, meta),
+        const SizedBox(height: 12),
+        if (_detailsNotice != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              _detailsNotice!,
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+            ),
+          ),
+        _nutritionCard(colors),
+        const SizedBox(height: 10),
+        _plannerButton(),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _outlinedAction(
+                colors,
+                label: _isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
+                onPressed: _isSavingFavorite ? null : _toggleFavorite,
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: _outlinedAction(
+                colors,
+                label: _isLogging ? 'Logging...' : 'Log as eaten',
+                onPressed: _isLogging ? null : _logAsEaten,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _aiButton(colors),
+        const SizedBox(height: 12),
+        InkWell(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => CookingDetailsPage(meal: _meal),
+            ),
+          ),
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Ingredients, steps & cooking video',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.arrow_downward,
+                  size: 13,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Photo with the title card overlapping its bottom edge.
+  Widget _hero(ColorScheme colors, String meta) {
+    Widget placeholder() => Container(
+          height: _heroImageHeight,
+          color: colors.surfaceContainerHighest,
+          child: const Icon(Icons.restaurant, size: 54),
+        );
+
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: _meal.strMealThumb.isEmpty
+                ? placeholder()
+                : Image.network(
+                    _meal.strMealThumb,
+                    height: _heroImageHeight,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => placeholder(),
+                  ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(
+            top: _heroImageHeight - _heroOverlap,
+            left: 12,
+            right: 12,
+          ),
+          child: _titleCard(colors, meta),
+        ),
+      ],
+    );
+  }
+
+  Widget _titleCard(ColorScheme colors, String meta) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(AiStyle.cardRadius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 16,
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
       ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _meal.strMeal,
+                  style: TextStyle(
+                    fontSize: 22,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  meta,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: _isSavingFavorite ? null : _toggleFavorite,
+            behavior: HitTestBehavior.opaque,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                _isFavorite ? Icons.favorite : Icons.favorite_border,
+                size: 28,
+                color: _isFavorite ? AiStyle.heart : colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _plannerButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: () async {
+          await showAddToPlannerSheet(
+            context,
+            _meal,
+            calories: _nutrition?.calories?.round() ?? 0,
+          );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AiStyle.sage(context),
+          foregroundColor: AiStyle.onSage(context),
+          elevation: 0,
+          minimumSize: const Size(0, 47),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AiStyle.innerRadius),
+          ),
+        ),
+        child: const Text(
+          'Add to Planner',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
+  Widget _outlinedAction(
+    ColorScheme colors, {
+    required String label,
+    required VoidCallback? onPressed,
+  }) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        side: BorderSide(color: colors.outline),
+        minimumSize: const Size(0, 47),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AiStyle.innerRadius),
+        ),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _aiButton(ColorScheme colors) {
+    return SizedBox(
+      width: double.infinity,
+      child: TextButton(
+        onPressed: _openHealthierAlternatives,
+        style: TextButton.styleFrom(
+          backgroundColor: AiStyle.sageTint(context),
+          foregroundColor: colors.onSurface,
+          minimumSize: const Size(0, 47),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AiStyle.innerRadius),
+          ),
+        ),
+        child: const Text(
+          'Make it healthier with AI',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
+  Widget _nutritionCard(ColorScheme colors) {
+    final nutrition = _nutrition;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+      decoration: AiStyle.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Estimated • ${_nutrition?.scope == 'per_serving' ? 'per serving' : 'whole recipe'}',
-            style: AppTheme.titleBold.copyWith(
-              fontSize: 17,
+            'Estimated • ${nutrition?.scope == 'per_serving' ? 'per serving' : 'whole recipe'}',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
               color: colors.onSurface,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           if (nutrition == null)
             Text(
               'Nutrition information is currently unavailable.',
@@ -429,7 +511,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
           else
             Row(
               children: [
-                _macro(colors, 'Calories', nutrition.calories, 'kcal'),
+                _macro(colors, 'Calories', nutrition.calories, ''),
                 _macro(colors, 'Protein', nutrition.protein, 'g'),
                 _macro(colors, 'Carbs', nutrition.carbohydrates, 'g'),
                 _macro(colors, 'Fat', nutrition.fat, 'g'),
@@ -437,11 +519,11 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             ),
           const SizedBox(height: 12),
           Text(
-            nutrition?.disclaimer ??
-                'Nutrition values are estimates, not a lab measurement.',
-            style: AppTheme.small.copyWith(
+            nutrition?.disclaimer ?? 'Recipe estimate, not a lab measurement.',
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.4,
               color: colors.onSurfaceVariant,
-              fontSize: 11,
             ),
           ),
         ],
@@ -449,12 +531,14 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     );
   }
 
+  /// One ring with the value inside, the name and "Target not set" below.
   Widget _macro(ColorScheme colors, String label, double? value, String unit) {
     final display = value == null
         ? '—'
         : (value == value.roundToDouble()
             ? value.toStringAsFixed(0)
             : value.toStringAsFixed(1));
+
     return Expanded(
       child: Column(
         children: [
@@ -464,18 +548,18 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(
-                color: colors.outlineVariant,
-                width: 3,
-              ),
+              border: Border.all(color: AiStyle.sageTint(context), width: 5),
             ),
-            child: FittedBox(
-              child: Text(
-                '$display${label == 'Calories' ? '' : unit}',
-                style: TextStyle(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: FittedBox(
+                child: Text(
+                  '$display${value == null ? '' : unit}',
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ),
@@ -483,18 +567,12 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
           const SizedBox(height: 8),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11,
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 12, color: AiStyle.bodyText(context)),
           ),
           const SizedBox(height: 3),
           Text(
-            label == 'Calories' ? 'kcal' : unit,
-            style: TextStyle(
-              fontSize: 10,
-              color: colors.onSurfaceVariant,
-            ),
+            'Target not set',
+            style: TextStyle(fontSize: 8.5, color: colors.onSurfaceVariant),
           ),
         ],
       ),
