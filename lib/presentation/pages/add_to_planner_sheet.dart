@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/app_widgets.dart';
+import '../../core/guest_guard.dart';
 import '../../data/models/meal_model.dart';
 import '../cubit/planner_cubit.dart';
 
@@ -9,10 +11,24 @@ Future<bool?> showAddToPlannerSheet(
   BuildContext context,
   MealModel meal, {
   DateTime? initialDay,
-  PlannerCubit? cubit,
+  required PlannerCubit cubit,
   int calories = 0,
-}) {
-  final plannerCubit = cubit ?? PlannerCubit();
+}) async {
+  final requestedDay = initialDay ?? DateTime.now();
+  if (PlannerCubit.isPastDay(requestedDay)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Past dates are view-only. Choose today or a future day.',
+        ),
+      ),
+    );
+    return false;
+  }
+  if (!await requireSignedIn(context, feature: 'Meal planning')) {
+    return false;
+  }
+  if (!context.mounted) return false;
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -21,8 +37,7 @@ Future<bool?> showAddToPlannerSheet(
     builder: (_) => _PlannerSheet(
       meal: meal,
       initialDay: initialDay ?? DateTime.now(),
-      cubit: plannerCubit,
-      ownsCubit: cubit == null,
+      cubit: cubit,
       calories: calories,
     ),
   );
@@ -32,14 +47,12 @@ class _PlannerSheet extends StatefulWidget {
   final MealModel meal;
   final DateTime initialDay;
   final PlannerCubit cubit;
-  final bool ownsCubit;
   final int calories;
 
   const _PlannerSheet({
     required this.meal,
     required this.initialDay,
     required this.cubit,
-    required this.ownsCubit,
     required this.calories,
   });
 
@@ -51,26 +64,25 @@ class _PlannerSheetState extends State<_PlannerSheet> {
   late DateTime _day;
   String _slot = plannerSlots[1];
   bool _isSaving = false;
+  bool _isConfirming = false;
 
   @override
   void initState() {
     super.initState();
-    _day = DateTime(
+    final initialDay = DateTime(
       widget.initialDay.year,
       widget.initialDay.month,
       widget.initialDay.day,
     );
-  }
-
-  @override
-  void dispose() {
-    if (widget.ownsCubit) widget.cubit.close();
-    super.dispose();
+    _day = PlannerCubit.isPastDay(initialDay)
+        ? PlannerCubit.dateOnly(DateTime.now())
+        : initialDay;
   }
 
   @override
   Widget build(BuildContext context) {
     final weekStart = _day.subtract(Duration(days: _day.weekday - 1));
+    final isPast = PlannerCubit.isPastDay(_day);
     final days = List.generate(
       7,
       (index) => weekStart.add(Duration(days: index)),
@@ -109,16 +121,38 @@ class _PlannerSheetState extends State<_PlannerSheet> {
               _sectionLabel('Day'),
               const SizedBox(height: 8),
               _daySelector(days),
+              if (isPast) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Past dates are view-only.',
+                  style: AppTheme.small.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               _sectionLabel('Meal slot'),
               const SizedBox(height: 8),
-              Wrap(spacing: 8, children: plannerSlots.map(_slotChip).toList()),
+              Wrap(
+                spacing: 8,
+                children: plannerSlots
+                    .map((slot) => _slotChip(slot, disabled: isPast))
+                    .toList(),
+              ),
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 child: AppButton(
-                  label: _isSaving ? 'Saving...' : 'Add meal',
-                  onPressed: _isSaving ? null : _confirm,
+                  label: isPast
+                      ? 'Past date - view only'
+                      : _isSaving
+                      ? 'Saving...'
+                      : _isConfirming
+                      ? 'Confirming...'
+                      : 'Add meal',
+                  onPressed: (_isSaving || _isConfirming || isPast)
+                      ? null
+                      : _confirm,
                   isLoading: _isSaving,
                 ),
               ),
@@ -173,7 +207,7 @@ class _PlannerSheetState extends State<_PlannerSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${widget.meal.strCategory ?? 'Meal'} â€¢ ${widget.meal.strArea ?? 'International'}',
+                '${widget.meal.strCategory ?? 'Meal'} - ${widget.meal.strArea ?? 'International'}',
               ),
               const SizedBox(height: 4),
               Text(
@@ -201,6 +235,7 @@ class _PlannerSheetState extends State<_PlannerSheet> {
     child: Row(
       children: days.map((day) {
         final selected = _sameDay(day, _day);
+        final past = PlannerCubit.isPastDay(day);
         return Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
@@ -210,10 +245,16 @@ class _PlannerSheetState extends State<_PlannerSheet> {
               fontSize: 12,
               color: selected
                   ? Theme.of(context).colorScheme.onPrimary
+                  : past
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
                   : Theme.of(context).colorScheme.onSurface,
             ),
-            selectedColor: Theme.of(context).colorScheme.primary,
-            backgroundColor: Theme.of(context).colorScheme.surface,
+            selectedColor: past
+                ? Theme.of(context).colorScheme.surfaceContainerHighest
+                : Theme.of(context).colorScheme.primary,
+            backgroundColor: past
+                ? Theme.of(context).colorScheme.surfaceContainerHighest
+                : Theme.of(context).colorScheme.surface,
             side: BorderSide(
               color: selected
                   ? Theme.of(context).colorScheme.primary
@@ -222,23 +263,29 @@ class _PlannerSheetState extends State<_PlannerSheet> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppTheme.cardRadius),
             ),
-            onSelected: (_) => setState(() => _day = day),
+            onSelected: past ? null : (_) => setState(() => _day = day),
           ),
         );
       }).toList(),
     ),
   );
 
-  Widget _slotChip(String slot) => ChoiceChip(
+  Widget _slotChip(String slot, {required bool disabled}) => ChoiceChip(
     selected: _slot == slot,
     label: Text(slot),
     labelStyle: AppTheme.label.copyWith(
-      color: _slot == slot
+      color: disabled
+          ? Theme.of(context).colorScheme.onSurfaceVariant
+          : _slot == slot
           ? Theme.of(context).colorScheme.onPrimary
           : Theme.of(context).colorScheme.onSurface,
     ),
-    selectedColor: Theme.of(context).colorScheme.primary,
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    selectedColor: disabled
+        ? Theme.of(context).colorScheme.surfaceContainerHighest
+        : Theme.of(context).colorScheme.primary,
+    backgroundColor: disabled
+        ? Theme.of(context).colorScheme.surfaceContainerHighest
+        : Theme.of(context).colorScheme.surface,
     side: BorderSide(
       color: _slot == slot
           ? Theme.of(context).colorScheme.primary
@@ -247,50 +294,65 @@ class _PlannerSheetState extends State<_PlannerSheet> {
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTheme.cardRadius),
     ),
-    onSelected: (_) => setState(() => _slot = slot),
+    onSelected: disabled ? null : (_) => setState(() => _slot = slot),
   );
 
   Future<void> _confirm() async {
-    final existing = await widget.cubit.plannedMeal(_day, _slot);
-    if (!mounted) return;
-    if (existing != null) {
-      final replace = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Replace planned meal?'),
+    if (_isSaving || _isConfirming) return;
+    if (PlannerCubit.isPastDay(_day)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
           content: Text(
-            '$_slot already has ${existing.strMeal}. Replace it with ${widget.meal.strMeal}?',
+            'Past dates are view-only. Choose today or a future day.',
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Replace'),
-            ),
-          ],
         ),
       );
-      if (replace != true || !mounted) return;
-    }
-    setState(() => _isSaving = true);
-    await widget.cubit.saveMeal(
-      meal: widget.meal,
-      day: _day,
-      slot: _slot,
-      calories: widget.calories,
-    );
-    if (!mounted) return;
-    if (widget.cubit.state.errorMessage != null) {
-      setState(() => _isSaving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(widget.cubit.state.errorMessage!)));
       return;
     }
-    Navigator.pop(context, true);
+    setState(() => _isConfirming = true);
+    try {
+      final existing = await widget.cubit.plannedMeal(_day, _slot);
+      if (!mounted) return;
+
+      final date = DateFormat('EEE, MMM d').format(_day);
+      final replacing = existing != null;
+      if (replacing) {
+        final confirmed = await showActionConfirmationDialog(
+          context,
+          title: 'Replace planned meal?',
+          message:
+              'Replace ${existing.strMeal} in $_slot on $date with ${widget.meal.strMeal}?',
+          confirmLabel: 'Replace',
+          icon: Icons.swap_horiz,
+          accentColor: Theme.of(context).colorScheme.error,
+        );
+        if (!confirmed || !mounted) return;
+      }
+
+      setState(() {
+        _isConfirming = false;
+        _isSaving = true;
+      });
+      await widget.cubit.saveMeal(
+        meal: widget.meal,
+        day: _day,
+        slot: _slot,
+        calories: widget.calories,
+      );
+      if (!mounted) return;
+      if (widget.cubit.state.errorMessage != null) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.cubit.state.errorMessage!)),
+        );
+        return;
+      }
+      Navigator.pop(context, true);
+    } finally {
+      if (mounted && _isConfirming) {
+        setState(() => _isConfirming = false);
+      }
+    }
   }
 
   String _weekday(DateTime day) =>

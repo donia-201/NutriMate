@@ -50,13 +50,36 @@ dependencies:
   path: ^1.9.1
   dio: ^5.11.1
   youtube_player_iframe: ^6.0.2
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 dev_dependencies:
   mocktail: ^1.0.4
   shared_preferences_platform_interface: ^2.4.1
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon.png
+  adaptive_icon_background: "#031139"
+  adaptive_icon_foreground: assets/launcher_icon_foreground.png
+  web:
+    generate: true
+    image_path: assets/icon.png
+    background_color: "#031139"
+    theme_color: "#7BA88C"
+  windows:
+    generate: true
+    image_path: assets/icon.png
+    icon_size: 48
+  macos:
+    generate: true
+    image_path: assets/icon.png
 
 
   # The "flutter_lints" package below contains a set of recommended lints to

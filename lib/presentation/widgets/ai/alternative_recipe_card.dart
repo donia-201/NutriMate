@@ -10,7 +10,7 @@ String _recipeMeta(HealthyAlternative alternative) {
       .whereType<String>()
       .map((value) => value.trim())
       .where((value) => value.isNotEmpty)
-      .join(' · ');
+      .join(' - ');
 }
 
 Widget _imagePlaceholder(BuildContext context, double width, double height) {

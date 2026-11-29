@@ -64,11 +64,7 @@ class UserBubble extends StatelessWidget {
   final String text;
   final String time;
 
-  const UserBubble({
-    super.key,
-    required this.text,
-    required this.time,
-  });
+  const UserBubble({super.key, required this.text, required this.time});
 
   @override
   Widget build(BuildContext context) {

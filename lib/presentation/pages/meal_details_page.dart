@@ -1,7 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/app_widgets.dart';
 import '../../core/network/ai_api_config.dart';
 import '../../core/network/dio_client.dart';
 import '../../data/dataresource/ai_remote_darasource.dart';
@@ -12,17 +12,21 @@ import '../../data/models/nutrition_model.dart';
 import '../../data/repositories/ai_repository.dart';
 import '../../data/repositories/nutrition_repository.dart';
 import '../cubit/ai_chat_cubit.dart';
+import '../cubit/meal_log_session.dart';
+import '../cubit/planner_cubit.dart';
 import 'ai_assistant_page.dart';
 import 'add_to_planner_sheet.dart';
 import 'cooking_details_page.dart';
 import '../widgets/ai/ai_style.dart';
-import '../widgets/bottom_nav.dart';
+import '../cubit/favorites_cubit.dart';
+import '../cubit/favorites_state.dart';
 import '../widgets/screen_app_bar.dart';
 
 class MealDetailsPage extends StatefulWidget {
   final MealModel meal;
+  final MealLogSession? logSession;
 
-  const MealDetailsPage({super.key, required this.meal});
+  const MealDetailsPage({super.key, required this.meal, this.logSession});
 
   @override
   State<MealDetailsPage> createState() => _MealDetailsPageState();
@@ -36,13 +40,10 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
   late MealModel _meal;
   NutritionModel? _nutrition;
   bool _isLoading = true;
-  bool _isFavorite = false;
   bool _isSavingFavorite = false;
   bool _isLogging = false;
   String? _error;
   String? _detailsNotice;
-
-  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? 'guest';
 
   @override
   void initState() {
@@ -69,11 +70,11 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             _detailsNotice = 'Some recipe details could not be loaded.';
           }
         } catch (_) {
-          _detailsNotice = 'Some recipe details could not be loaded. Check your connection and retry.';
+          _detailsNotice =
+              'Some recipe details could not be loaded. Check your connection and retry.';
         }
       }
 
-      final favorite = await _database.isFavorite(_uid, _meal.idMeal);
       NutritionModel? nutrition;
       if (_meal.ingredients.isNotEmpty) {
         try {
@@ -87,7 +88,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
 
       if (!mounted) return;
       setState(() {
-        _isFavorite = favorite;
         _nutrition = nutrition;
         _isLoading = false;
       });
@@ -104,13 +104,41 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     if (_isSavingFavorite) return;
     setState(() => _isSavingFavorite = true);
     try {
-      await _database.setFavorite(_uid, _meal, !_isFavorite);
+      final favorites = context.read<FavoritesCubit>();
+      final isFavorite = favorites.isFavorite(_meal.idMeal);
+      if (isFavorite) {
+        final confirmed = await showActionConfirmationDialog(
+          context,
+          title: 'Remove from favorites?',
+          message: 'Remove ${_meal.strMeal} from your favorites?',
+          confirmLabel: 'Remove',
+          icon: Icons.favorite_border,
+          accentColor: Theme.of(context).colorScheme.error,
+        );
+        if (!confirmed || !mounted) {
+          if (mounted) setState(() => _isSavingFavorite = false);
+          return;
+        }
+      }
+
+      final ok = await favorites.toggle(_meal);
       if (!mounted) return;
+      if (!ok) {
+        setState(() => _isSavingFavorite = false);
+        _message(
+          favorites.state.errorMessage ??
+              'Could not update favorites. Please try again.',
+        );
+        return;
+      }
       setState(() {
-        _isFavorite = !_isFavorite;
         _isSavingFavorite = false;
       });
-      _message(_isFavorite ? 'Added to your favorites.' : 'Removed from favorites.');
+      _message(
+        favorites.isFavorite(_meal.idMeal)
+            ? 'Added to your favorites.'
+            : 'Removed from favorites.',
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSavingFavorite = false);
@@ -118,18 +146,41 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     }
   }
 
+  MealLogSession? _resolveSession() => widget.logSession;
+
   Future<void> _logAsEaten() async {
     if (_isLogging) return;
     setState(() => _isLogging = true);
-    try {
-      await _database.logMeal(_uid, _meal, nutrition: _nutrition);
-      if (!mounted) return;
-      setState(() => _isLogging = false);
-      _message('Meal logged as eaten.');
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLogging = false);
-      _message('Could not log this meal. Please try again.');
+    final tappedAt = DateTime.now();
+
+    final stagedEntry = StagedMealEntry(
+      meal: _meal,
+      nutrition: _nutrition,
+      eatenAt: tappedAt,
+    );
+
+    final session = _resolveSession();
+    session?.stageMeal(
+      _meal,
+      nutrition: _nutrition,
+      eatenAt: tappedAt,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLogging = false);
+
+    final navigator = Navigator.of(context);
+    var foundLogMeal = false;
+    navigator.popUntil((route) {
+      if (route.settings.name == 'LogMealPage') {
+        foundLogMeal = true;
+        return true;
+      }
+      return route.isFirst;
+    });
+
+    if (!foundLogMeal && navigator.canPop()) {
+      navigator.pop(stagedEntry);
     }
   }
 
@@ -141,7 +192,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
 
   String get _aiMealDescription {
     final ingredientText = _meal.ingredients
-        .map((ingredient) => '${ingredient.measure} ${ingredient.name}'.trim())
+        .map((ingredient) => '${ingredient.measure}${ingredient.name}'.trim())
         .join(', ');
     return ingredientText.isEmpty
         ? _meal.strMeal
@@ -206,24 +257,24 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
   }
 
   Widget _buildError(ColorScheme colors) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.restaurant_menu, size: 42),
-              const SizedBox(height: 12),
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _loadMeal,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.restaurant_menu, size: 42),
+          const SizedBox(height: 12),
+          Text(_error!, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _loadMeal,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try again'),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   Widget _buildDetails(ColorScheme colors) {
     final meta = [
@@ -534,7 +585,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
   /// One ring with the value inside, the name and "Target not set" below.
   Widget _macro(ColorScheme colors, String label, double? value, String unit) {
     final display = value == null
-        ? '—'
+        ? '-'
         : (value == value.roundToDouble()
             ? value.toStringAsFixed(0)
             : value.toStringAsFixed(1));

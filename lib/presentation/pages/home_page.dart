@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/app_theme.dart' hide AppColors;
+import '../../core/app_widgets.dart';
 import '../../core/utils/app_colors.dart';
 import '../../data/models/meal_model.dart';
 import '../../core/guest_guard.dart';
 import '../cubit/favorites_cubit.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
+import '../cubit/meal_log_session.dart';
 import '../cubit/planner_cubit.dart';
 import '../cubit/profile_cubit.dart';
 import '../cubit/search_cubit.dart';
@@ -16,8 +18,12 @@ import '../widgets/bottom_nav.dart';
 import 'insights_page.dart';
 import 'favorites_screen.dart';
 import 'all_popular_recipes_page.dart';
+import 'log_meal_flow_pages.dart';
 import 'planner_page.dart';
 import 'profile_screen.dart';
+import 'notifications_page.dart';
+import '../cubit/notifications_cubit.dart';
+import '../cubit/notifications_state.dart';
 import './search_page.dart';
 import 'meal_details_page.dart';
 import '../../core/network/ai_api_config.dart';
@@ -42,7 +48,6 @@ class HomePage extends StatelessWidget {
               ..initialize(),
       ),
       BlocProvider(create: (_) => SearchCubit()),
-      BlocProvider(create: (_) => PlannerCubit()..initialize()),
     ],
     child: _HomeView(userName: userName),
   );
@@ -59,15 +64,82 @@ class _HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<_HomeView> {
   int _currentBottomNavIndex = 0;
+  final Set<String> _pendingFavoriteIds = {};
+  late final MealLogSession _mealLogSession;
 
   final _homeSearchController = TextEditingController();
   final _homeSearchFocusNode = FocusNode();
 
   @override
+  void initState() {
+    super.initState();
+    _mealLogSession = MealLogSession();
+  }
+
+  Future<void> _toggleFavorite(MealModel meal) async {
+    if (!_pendingFavoriteIds.add(meal.idMeal)) return;
+    try {
+      if (!await requireSignedIn(context, feature: 'Saving favorites')) return;
+      if (!mounted) return;
+
+      final favorites = context.read<FavoritesCubit>();
+      final isFavorite = favorites.isFavorite(meal.idMeal);
+      if (isFavorite) {
+        final confirmed = await showActionConfirmationDialog(
+          context,
+          title: 'Remove from favorites?',
+          message: 'Remove ${meal.strMeal} from your favorites?',
+          confirmLabel: 'Remove',
+          icon: Icons.favorite_border,
+          accentColor: Theme.of(context).colorScheme.error,
+        );
+        if (!confirmed || !mounted) return;
+      }
+
+      await context.read<HomeCubit>().toggleFavorite(meal);
+    } finally {
+      _pendingFavoriteIds.remove(meal.idMeal);
+    }
+  }
+
+  @override
   void dispose() {
+    _mealLogSession.dispose();
     _homeSearchController.dispose();
     _homeSearchFocusNode.dispose();
     super.dispose();
+  }
+
+  void _openLogMealPage() {
+    final searchCubit = context.read<SearchCubit>();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'LogMealPage'),
+        builder: (_) => BlocProvider.value(
+          value: searchCubit,
+          child: LogMealPage(
+            session: _mealLogSession,
+            onBottomNavTap: (index) {
+              Navigator.of(context).pop();
+              if (mounted) setState(() => _currentBottomNavIndex = index);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMealDetails(MealModel meal, HomeCubit cubit) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MealDetailsPage(
+          meal: meal,
+          logSession: _mealLogSession,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await cubit.refreshFavorites();
   }
 
   void _openHealthyAlternatives(MealModel meal) {
@@ -116,11 +188,31 @@ class _HomeViewState extends State<_HomeView> {
 
   void _openProfile() => Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+    MaterialPageRoute(
+      builder: (_) => ProfileScreen(
+        onDestinationChanged: (index) {
+          if (mounted) setState(() => _currentBottomNavIndex = index);
+        },
+      ),
+    ),
   );
+
+  void _openNotifications() {
+    context.read<NotificationsCubit>().load();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: context.read<NotificationsCubit>(),
+          child: const NotificationsPage(),
+        ),
+      ),
+    );
+  }
 
   void _openSearch({String? query}) {
     _homeSearchFocusNode.unfocus();
+    if (mounted) setState(() => _currentBottomNavIndex = 0);
 
     final searchCubit = context.read<SearchCubit>();
     final normalizedQuery = query?.trim() ?? '';
@@ -136,6 +228,7 @@ class _HomeViewState extends State<_HomeView> {
           value: searchCubit,
           child: SearchPage(
             embedded: false,
+            logSession: _mealLogSession,
             onBottomNavTap: (index) {
               Navigator.of(context).pop();
               if (mounted) setState(() => _currentBottomNavIndex = index);
@@ -183,11 +276,6 @@ class _HomeViewState extends State<_HomeView> {
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Search filters',
-            onPressed: () => _openSearch(),
-            icon: Icon(Icons.tune, color: c.onSurface, size: 20),
-          ),
         ],
       ),
     );
@@ -200,7 +288,6 @@ class _HomeViewState extends State<_HomeView> {
       final cubit = context.read<HomeCubit>();
 
       return PopScope(
-        // On any other tab, the system back button returns to Home first.
         canPop: _currentBottomNavIndex == 0,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) setState(() => _currentBottomNavIndex = 0);
@@ -213,6 +300,7 @@ class _HomeViewState extends State<_HomeView> {
               // 0 - HOME
               // =========================
               SafeArea(
+                bottom: false,
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.symmetric(
@@ -249,23 +337,75 @@ class _HomeViewState extends State<_HomeView> {
                             ],
                           ),
 
-                          // Profile icon
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              shape: BoxShape.circle,
-                            ),
-                            child: IconButton(
-                              padding: EdgeInsets.zero,
-                              onPressed: _openProfile,
-                              icon: Icon(
-                                Icons.person_outline,
-                                color: c.onSurface,
-                                size: 22,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              BlocBuilder<
+                                NotificationsCubit,
+                                NotificationsState
+                              >(
+                                builder: (context, notifications) {
+                                  final unread = notifications.unreadCount;
+                                  return Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: c.surface,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: IconButton(
+                                          padding: EdgeInsets.zero,
+                                          onPressed: _openNotifications,
+                                          icon: Icon(
+                                            Icons.notifications_none,
+                                            color: c.onSurface,
+                                            size: 22,
+                                          ),
+                                        ),
+                                      ),
+                                      if (unread > 0)
+                                        Positioned(
+                                          right: 1,
+                                          top: 1,
+                                          child: Container(
+                                            width: 9,
+                                            height: 9,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.error,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: c.surface,
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: c.surface,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: IconButton(
+                                  padding: EdgeInsets.zero,
+                                  onPressed: _openProfile,
+                                  icon: Icon(
+                                    Icons.person_outline,
+                                    color: c.onSurface,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -316,13 +456,11 @@ class _HomeViewState extends State<_HomeView> {
 
                       const SizedBox(height: 20),
 
-                      const SizedBox(height: 20),
-
                       Row(
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () {},
+                              onPressed: _openLogMealPage,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: c.primary,
                                 elevation: 0,
@@ -453,24 +591,8 @@ class _HomeViewState extends State<_HomeView> {
                             child: _popularTile(
                               meal,
                               state.favoriteIds.contains(meal.idMeal),
-                              () async {
-                                if (!await requireSignedIn(
-                                  context,
-                                  feature: 'Saving favorites',
-                                )) {
-                                  return;
-                                }
-
-                                await cubit.toggleFavorite(meal);
-                              },
-                              () => Navigator.of(context)
-                                  .push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          MealDetailsPage(meal: meal),
-                                    ),
-                                  )
-                                  .then((_) => cubit.refreshFavorites()),
+                              () => _toggleFavorite(meal),
+                              () => _openMealDetails(meal, cubit),
                             ),
                           ),
                         ),
@@ -510,7 +632,29 @@ class _HomeViewState extends State<_HomeView> {
               // =========================
               // 2 - NUTRIAI
               // =========================
-              const Scaffold(body: Center(child: Text('NutriAI'))),
+              BlocProvider(
+                create: (_) {
+                  final aiDioClient = DioClient(
+                    baseUrl: AiApiConfig.baseUrl.isEmpty
+                        ? 'https://invalid.invalid/'
+                        : AiApiConfig.baseUrl,
+                  );
+                  final mealApiService = MealApiService();
+                  final dataSource = AiRemoteDataSource(
+                    aiDioClient: aiDioClient,
+                    mealApiService: mealApiService,
+                  );
+                  return AiChatCubit(
+                    repository: AiRepository(dataSource: dataSource),
+                  );
+                },
+                child: AiAssistantPage(
+                  embedded: true,
+                  onBottomNavTap: (index) {
+                    setState(() => _currentBottomNavIndex = index);
+                  },
+                ),
+              ),
 
               // =========================
               // 3 - PLANNER
@@ -518,17 +662,23 @@ class _HomeViewState extends State<_HomeView> {
               PlannerPage(
                 cubit: context.read<PlannerCubit>(),
                 embedded: true,
-                // The planner is a tab here, so "back" goes to the Home tab.
                 onBack: () => setState(() => _currentBottomNavIndex = 0),
+                onBottomNavTap: (index) {
+                  setState(() => _currentBottomNavIndex = index);
+                },
+                onAddMeal: () {
+                  setState(() => _currentBottomNavIndex = 0);
+                  _openSearch();
+                },
               ),
 
               // =========================
               // 4 - Insights
               // =========================
-               InsightsPage(
+              InsightsPage(
                 embedded: true,
                 onBack: () => setState(() => _currentBottomNavIndex = 0),
-                ),
+              ),
             ],
           ),
 
@@ -616,7 +766,7 @@ class _HomeViewState extends State<_HomeView> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              state.errorMessage ?? 'Offline mode — showing saved recipes.',
+              state.errorMessage ?? 'Offline mode - showing saved recipes.',
               style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),
             ),
           ),
@@ -632,9 +782,7 @@ class _HomeViewState extends State<_HomeView> {
     final calories = state.mealNutrition?.calories;
 
     return InkWell(
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => MealDetailsPage(meal: meal)))
-          .then((_) => cubit.refreshFavorites()),
+      onTap: () => _openMealDetails(meal, cubit),
       borderRadius: BorderRadius.circular(24),
       child: Container(
         decoration: BoxDecoration(
@@ -677,7 +825,7 @@ class _HomeViewState extends State<_HomeView> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${meal.strCategory ?? 'Meal'} • ${meal.strArea ?? 'International'}',
+                          '${meal.strCategory ?? 'Meal'} - ${meal.strArea ?? 'International'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -696,7 +844,7 @@ class _HomeViewState extends State<_HomeView> {
                     children: [
                       Text(
                         calories == null
-                            ? '— kcal'
+                            ? '- kcal'
                             : '${calories.toStringAsFixed(0)} kcal',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
@@ -713,15 +861,7 @@ class _HomeViewState extends State<_HomeView> {
                           minHeight: 40,
                         ),
                         padding: EdgeInsets.zero,
-                        onPressed: () async {
-                          if (!await requireSignedIn(
-                            context,
-                            feature: 'Saving favorites',
-                          )) {
-                            return;
-                          }
-                          cubit.toggleFavorite(meal);
-                        },
+                        onPressed: () => _toggleFavorite(meal),
                         tooltip: fav
                             ? 'Remove from favorites'
                             : 'Add to favorites',
@@ -931,7 +1071,7 @@ class _HomeViewState extends State<_HomeView> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${meal.strCategory ?? 'Recipe'} • ${meal.strArea ?? 'International'}',
+                    '${meal.strCategory ?? 'Recipe'} - ${meal.strArea ?? 'International'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: c.onSurfaceVariant),

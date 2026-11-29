@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nutri_mate/core/app_theme.dart';
+import 'package:nutri_mate/core/app_widgets.dart';
 import 'package:nutri_mate/data/models/meal_model.dart';
 import 'package:nutri_mate/presentation/cubit/favorites_state.dart';
 import 'package:nutri_mate/presentation/pages/meal_details_page.dart';
 
 import '../cubit/favorites_cubit.dart';
-
 
 enum _FavoritesView { all, grid, list }
 
@@ -30,6 +30,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final c = Theme.of(context).colorScheme;
 
     final content = SafeArea(
+      bottom: !widget.embedded,
       child: BlocBuilder<FavoritesCubit, FavoritesState>(
         builder: (context, state) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,19 +109,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return Row(
       children: [
         chip(
-          'All · ${state.meals.length}',
+          'All - ${state.meals.length}',
           _view == _FavoritesView.all,
-              () => setState(() => _view = _FavoritesView.all),
+          () => setState(() => _view = _FavoritesView.all),
         ),
         chip(
           'Grid',
           _view == _FavoritesView.grid,
-              () => setState(() => _view = _FavoritesView.grid),
+          () => setState(() => _view = _FavoritesView.grid),
         ),
         chip(
           'List',
           _view == _FavoritesView.list,
-              () => setState(() => _view = _FavoritesView.list),
+          () => setState(() => _view = _FavoritesView.list),
         ),
       ],
     );
@@ -223,12 +224,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   );
 
   Widget _centered(
-      ColorScheme c, {
-        required IconData icon,
-        required String title,
-        String? subtitle,
-        Widget? action,
-      }) => Center(
+    ColorScheme c, {
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    Widget? action,
+  }) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -264,33 +265,12 @@ String _meta(MealModel meal) => [meal.strCategory, meal.strArea]
     .whereType<String>()
     .map((v) => v.trim())
     .where((v) => v.isNotEmpty)
-    .join(' · ');
+    .join(' - ');
 
 void _openDetails(BuildContext context, MealModel meal) {
   Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => MealDetailsPage(meal: meal)),
-  );
-}
-
-Future<void> _remove(BuildContext context, MealModel meal) async {
-  final cubit = context.read<FavoritesCubit>();
-  final ok = await cubit.toggle(meal);
-  if (!context.mounted) return;
-
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        ok
-            ? 'Removed ${meal.strMeal} from favorites'
-            : (cubit.state.errorMessage ?? 'Could not update favorites.'),
-      ),
-      action: ok
-          ? SnackBarAction(label: 'Undo', onPressed: () => cubit.toggle(meal))
-          : null,
-    ),
   );
 }
 
@@ -322,24 +302,89 @@ class _Thumb extends StatelessWidget {
       child: url.isEmpty
           ? placeholder
           : Image.network(
-        url,
-        width: width,
-        height: height,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => placeholder,
-      ),
+              url,
+              width: width,
+              height: height,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => placeholder,
+            ),
     );
   }
 }
 
-class _HeartButton extends StatelessWidget {
+class _HeartButton extends StatefulWidget {
   final MealModel meal;
   const _HeartButton({required this.meal});
 
   @override
+  State<_HeartButton> createState() => _HeartButtonState();
+}
+
+class _HeartButtonState extends State<_HeartButton> {
+  bool _isRemoving = false;
+
+  Future<void> _remove() async {
+    if (_isRemoving) return;
+    setState(() => _isRemoving = true);
+    try {
+      final cubit = context.read<FavoritesCubit>();
+      final confirmed = await showActionConfirmationDialog(
+        context,
+        title: 'Remove from favorites?',
+        message: 'Remove ${widget.meal.strMeal} from your favorites?',
+        confirmLabel: 'Remove',
+        icon: Icons.favorite_border,
+        accentColor: Theme.of(context).colorScheme.error,
+      );
+      if (!confirmed || !mounted) return;
+
+      final ok = await cubit.toggle(widget.meal);
+      if (!mounted) return;
+
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Removed ${widget.meal.strMeal} from favorites'
+                : (cubit.state.errorMessage ?? 'Could not update favorites.'),
+          ),
+          action: ok
+              ? SnackBarAction(label: 'Undo', onPressed: _restore)
+              : null,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isRemoving = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    if (!mounted || _isRemoving) return;
+    setState(() => _isRemoving = true);
+    try {
+      final cubit = context.read<FavoritesCubit>();
+      final ok = await cubit.toggle(widget.meal);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Added ${widget.meal.strMeal} back to favorites'
+                : (cubit.state.errorMessage ?? 'Could not update favorites.'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isRemoving = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Remove from favorites',
-    onPressed: () => _remove(context, meal),
+    onPressed: _isRemoving ? null : _remove,
     icon: const Icon(Icons.favorite, color: AppColors.heart, size: 28),
   );
 }
@@ -454,9 +499,7 @@ class _MealTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       _meta(meal),
-                      style: AppTheme.small.copyWith(
-                        color: c.onSurfaceVariant,
-                      ),
+                      style: AppTheme.small.copyWith(color: c.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -492,10 +535,7 @@ class _GridCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _Thumb(
-                    url: meal.strMealThumb,
-                    radius: BorderRadius.zero,
-                  ),
+                  _Thumb(url: meal.strMealThumb, radius: BorderRadius.zero),
                   Positioned(
                     top: 4,
                     right: 4,
