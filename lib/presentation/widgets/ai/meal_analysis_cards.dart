@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/models/nutrition_summary.dart';
-
-BoxDecoration _cardDecoration(BuildContext context) {
-  return BoxDecoration(
-    color: Theme.of(context).colorScheme.surface,
-    borderRadius: BorderRadius.circular(22),
-  );
-}
+import 'ai_style.dart';
 
 /// Calories, macros and the macro split bar.
 class NutritionCard extends StatelessWidget {
@@ -27,112 +21,73 @@ class NutritionCard extends StatelessWidget {
       nutrition.fat != null;
 
   Widget _stat(BuildContext context, String value, String label) {
+    final colors = Theme.of(context).colorScheme;
+
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _legendItem(BuildContext context, Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _macroSplit(BuildContext context) {
-    final protein = (nutrition.protein ?? 0) * 4;
-    final carbs = (nutrition.carbohydrates ?? 0) * 4;
-    final fat = (nutrition.fat ?? 0) * 9;
-    final total = protein + carbs + fat;
-
-    if (total <= 0) return const SizedBox.shrink();
-
-    final segments = <(double, Color, String)>[
-      (protein, Theme.of(context).colorScheme.primary, 'Protein'),
-      (carbs, Theme.of(context).colorScheme.tertiary, 'Carbs'),
-      (fat, Theme.of(context).colorScheme.secondary, 'Fat'),
-    ].where((segment) => segment.$1 > 0).toList();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: SizedBox(
-              height: 8,
-              child: Row(
-                children: segments.map((segment) {
-                  final flex = (segment.$1 / total * 1000).round();
-                  return Expanded(
-                    flex: flex < 1 ? 1 : flex,
-                    child: ColoredBox(color: segment.$2),
-                  );
-                }).toList(),
-              ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
             ),
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            children: segments.map((segment) {
-              final percent = (segment.$1 / total * 100).round();
-              return _legendItem(
-                context,
-                segment.$2,
-                '${segment.$3} $percent%',
-              );
-            }).toList(),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ],
       ),
     );
   }
 
+  /// Three separate rounded bars, sized by grams of protein, carbs and fat.
+  Widget _macroBar(BuildContext context) {
+    final segments = <(double, Color)>[
+      (nutrition.protein ?? 0, AiStyle.sage(context)),
+      (nutrition.carbohydrates ?? 0, AiStyle.sageSoft(context)),
+      (nutrition.fat ?? 0, AiStyle.heart),
+    ].where((segment) => segment.$1 > 0).toList();
+
+    if (segments.isEmpty) return const SizedBox.shrink();
+
+    final children = <Widget>[];
+
+    for (var i = 0; i < segments.length; i++) {
+      if (i > 0) children.add(const SizedBox(width: 4));
+
+      final flex = (segments[i].$1 * 100).round();
+
+      children.add(
+        Expanded(
+          flex: flex < 1 ? 1 : flex,
+          child: Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: segments[i].$2,
+              borderRadius: BorderRadius.circular(5),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(children: children),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     final notes = <String>[
       if (nutrition.fiber != null) 'Fiber ${_number(nutrition.fiber)} g',
       if (nutrition.unresolvedIngredients.isNotEmpty)
@@ -141,79 +96,61 @@ class NutritionCard extends StatelessWidget {
         'Unavailable nutrients: ${nutrition.missingNutrients.join(', ')}',
     ];
 
+    final footerStyle = TextStyle(
+      fontSize: 10.5,
+      height: 1.4,
+      color: colors.onSurfaceVariant,
+    );
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(context),
+      decoration: AiStyle.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Estimated nutrition',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              if (nutrition.isEstimated)
-                Text(
-                  'Estimated',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-            ],
+          Text(
+            'Estimated nutrition',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
           ),
           const SizedBox(height: 14),
           if (_hasNutrition) ...[
             Row(
               children: [
                 _stat(context, _number(nutrition.calories), 'kcal'),
-                const SizedBox(width: 8),
-                _stat(
-                  context,
-                  _number(nutrition.protein, unit: 'g'),
-                  'Protein',
-                ),
-                const SizedBox(width: 8),
+                _stat(context, _number(nutrition.protein, unit: 'g'), 'Protein'),
                 _stat(
                   context,
                   _number(nutrition.carbohydrates, unit: 'g'),
                   'Carbs',
                 ),
-                const SizedBox(width: 8),
                 _stat(context, _number(nutrition.fat, unit: 'g'), 'Fat'),
               ],
             ),
-            _macroSplit(context),
+            _macroBar(context),
+            const SizedBox(height: 12),
+            Text(
+              'Per described meal · estimates depend on portions',
+              style: footerStyle,
+            ),
           ] else
             Text(
               'Nutrition values are not available for this meal.',
               style: TextStyle(
                 fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: colors.onSurfaceVariant,
               ),
             ),
           if (notes.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             ...notes.map(
               (note) => Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Text(
-                  note,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.4,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(note, style: footerStyle),
               ),
             ),
           ],
@@ -223,7 +160,7 @@ class NutritionCard extends StatelessWidget {
   }
 }
 
-/// Health score ring (0-100) with a short assessment.
+/// Health score circle (0-100) with a short assessment.
 /// The API sends the balance score from 0 to 10.
 class HealthScoreCard extends StatelessWidget {
   final double? balanceScore;
@@ -239,106 +176,82 @@ class HealthScoreCard extends StatelessWidget {
     if (score >= 80) return 'A great choice';
     if (score >= 60) return 'A balanced start';
     if (score >= 40) return 'Room to improve';
-    return "Let's rebalance";
-  }
-
-  static Color _color(BuildContext context, int score) {
-    final colors = Theme.of(context).colorScheme;
-    if (score >= 70) return colors.primary;
-    if (score >= 40) return colors.tertiary;
-    return colors.error;
+    return 'Let’s rebalance';
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     final hasScore = balanceScore != null;
     final score = hasScore ? (balanceScore!.clamp(0.0, 10.0) * 10).round() : 0;
-    final hasAssessment = assessment.trim().isNotEmpty;
+    final text = assessment.trim();
 
-    if (!hasScore && !hasAssessment) return const SizedBox.shrink();
+    if (!hasScore && text.isEmpty) return const SizedBox.shrink();
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(context),
+      decoration: AiStyle.card(context),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (hasScore) ...[
-            SizedBox(
-              width: 76,
-              height: 76,
-              child: Stack(
-                fit: StackFit.expand,
+            Container(
+              width: 75,
+              height: 75,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AiStyle.sageTint(context),
+                shape: BoxShape.circle,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircularProgressIndicator(
-                    value: score / 100,
-                    strokeWidth: 7,
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    color: _color(context, score),
+                  Text(
+                    '$score',
+                    style: TextStyle(
+                      fontSize: 26,
+                      height: 1.1,
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
+                    ),
                   ),
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '$score',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                        Text(
-                          '/100',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    '/100',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
           ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   hasScore ? _headline(score) : 'Assessment',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
                   ),
                 ),
-                if (hasScore) ...[
-                  const SizedBox(height: 3),
+                if (hasScore || text.isNotEmpty) ...[
+                  const SizedBox(height: 4),
                   Text(
-                    'Health score',
+                    hasScore
+                        ? (text.isEmpty ? 'Health score' : 'Health score · $text')
+                        : text,
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ],
-                if (hasAssessment) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    assessment.trim(),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.5,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 11.5,
+                      height: 1.45,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -351,59 +264,50 @@ class HealthScoreCard extends StatelessWidget {
   }
 }
 
-/// Practical tips returned by the AI.
+/// Practical tips returned by the AI, written as one short paragraph.
 class TipsCard extends StatelessWidget {
   final List<String> tips;
 
   const TipsCard({super.key, required this.tips});
 
+  static String _paragraph(List<String> tips) {
+    return tips
+        .map((tip) => tip.trim())
+        .where((tip) => tip.isNotEmpty)
+        .map((tip) => RegExp(r'[.!?]$').hasMatch(tip) ? tip : '$tip.')
+        .join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (tips.isEmpty) return const SizedBox.shrink();
+    final paragraph = _paragraph(tips);
+
+    if (paragraph.isEmpty) return const SizedBox.shrink();
+
+    final colors = Theme.of(context).colorScheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(context),
+      decoration: AiStyle.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Make your meal work harder',
             style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
             ),
           ),
-          const SizedBox(height: 12),
-          ...tips.map(
-            (tip) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Icon(
-                      Icons.check_circle_outline,
-                      size: 17,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      tip,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.45,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 10),
+          Text(
+            paragraph,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.45,
+              color: AiStyle.bodyText(context),
             ),
           ),
         ],

@@ -13,8 +13,10 @@ import '../../data/models/meal_model.dart';
 import '../cubit/ai_chat_cubit.dart';
 import '../cubit/ai_chat_state.dart';
 import '../cubit/favorites_cubit.dart';
+import 'meal_details_page.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/ai/ai_chat_bubbles.dart';
+import '../widgets/ai/ai_style.dart';
 import '../widgets/ai/alternative_recipe_card.dart';
 import '../widgets/ai/analysis_loading_card.dart';
 import '../widgets/ai/dietary_preferences_widget.dart';
@@ -87,7 +89,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     }
     final favorites = context.read<FavoritesCubit>();
     _savedIds = favorites.state.ids;
-    // بيتحدّث لوحده لما المفضلة تتغير أو الحساب يتغير.
+    // Updates by itself when the favorites or the account change.
     _favoritesSub = favorites.stream.listen((state) {
       if (!mounted) return;
       setState(() => _savedIds = state.ids);
@@ -389,7 +391,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
               child: _buildBody(view, state),
             ),
             // Hidden while typing so it does not squeeze the input.
-            bottomNavigationBar: widget.embedded || keyboardOpen
+            bottomNavigationBar: (widget.embedded || keyboardOpen)
                 ? null
                 : BottomNavBar(
                     currentIndex: 2,
@@ -409,9 +411,14 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
       backgroundColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      leading: IconButton(
-        icon: Icon(Icons.arrow_back_ios_new, size: 19, color: _c.onSurface),
-        onPressed: () => _goBack(view),
+      leadingWidth: 60,
+      titleSpacing: 12,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: IconButton(
+          icon: Icon(Icons.arrow_back, size: 24, color: _c.onSurface),
+          onPressed: () => _goBack(view),
+        ),
       ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +428,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
             style: TextStyle(
               color: _c.onSurface,
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           if (view == _AiView.input)
@@ -461,7 +468,12 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AiStyle.pagePadding,
+              8,
+              AiStyle.pagePadding,
+              16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -698,29 +710,17 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           child: _buildScrollableChat(
             children: [
               const AiNoticeBanner(),
-              const SizedBox(height: 16),
+              const SizedBox(height: AiStyle.gap),
               _buildUserBubble(),
-              const SizedBox(height: 16),
+              const SizedBox(height: AiStyle.gap),
               NutritionCard(nutrition: result.nutrition),
-              const SizedBox(height: 14),
+              const SizedBox(height: AiStyle.gap),
               HealthScoreCard(
                 balanceScore: result.balanceScore,
                 assessment: result.assessment,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AiStyle.gap),
               TipsCard(tips: result.tips),
-              if (result.nutrition.disclaimer != null &&
-                  result.nutrition.disclaimer!.trim().isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Text(
-                  result.nutrition.disclaimer!.trim(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.4,
-                    color: _c.onSurfaceVariant,
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -755,45 +755,37 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
 
     final summary = count == 0
         ? ''
-        : '${_cameFromAnalysis ? 'Your meal analysis - ' : ''}'
+        : '${_cameFromAnalysis ? 'Your meal analysis · ' : ''}'
               '$count healthier ${count == 1 ? 'recipe' : 'recipes'}';
 
     return _buildScrollableChat(
       children: [
         const AiNoticeBanner(
           message:
-              'Suggestions are ideas, not rules. Check ingredients '
-              'against your dietary needs and allergies.',
+              'AI result · Estimates only. Check ingredients; '
+              'no allergy safety guarantees.',
+          icon: Icons.info_outline,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         if (alternatives.isEmpty)
           _buildEmptyAlternatives()
         else ...[
           Text(
             summary,
+            style: TextStyle(fontSize: 12, color: AiStyle.bodyText(context)),
+          ),
+          const SizedBox(height: 14),
+          ...alternatives.map(_buildAlternativeCard),
+          Text(
+            'A swap is a suggestion, not a rule. '
+            'Choose what feels right for you.',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: _c.onSurfaceVariant,
+              height: 1.4,
+              color: AiStyle.bodyText(context),
             ),
           ),
-          const SizedBox(height: 12),
-          ...alternatives.map(_buildAlternativeCard),
         ],
-        const SizedBox(height: 4),
-        Center(
-          child: TextButton(
-            onPressed: _confirmResetToInput,
-            child: Text(
-              'Start over',
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: _c.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -803,7 +795,11 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
       alternative: alternative,
       isSaved: _savedIds.contains(alternative.recipe.id),
       onToggleSaved: () => _toggleSaved(alternative.recipe),
-      onViewRecipe: () => showRecipeDetailsSheet(context, alternative),
+      onViewRecipe: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => MealDetailsPage(meal: _toMeal(alternative.recipe)),
+        ),
+      ),
     );
   }
 
@@ -811,10 +807,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _c.surface,
-        borderRadius: BorderRadius.circular(22),
-      ),
+      decoration: AiStyle.card(context),
       child: Text(
         'No verified recipe alternatives were found. '
         'Try adjusting your meal description or dietary preferences.',
@@ -835,7 +828,12 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
   Widget _buildScrollableChat({required List<Widget> children}) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: const EdgeInsets.fromLTRB(
+        AiStyle.pagePadding,
+        8,
+        AiStyle.pagePadding,
+        20,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: children,
@@ -846,13 +844,13 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
   Widget _buildBottomPanel({required List<Widget> children}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(
-          top: BorderSide(color: _c.outline.withValues(alpha: 0.4), width: 0.8),
-        ),
+      padding: const EdgeInsets.fromLTRB(
+        AiStyle.pagePadding,
+        8,
+        AiStyle.pagePadding,
+        12,
       ),
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
@@ -862,19 +860,22 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     required VoidCallback? onPressed,
     bool showSpinner = false,
   }) {
+    final fill = AiStyle.sage(context);
+    final onFill = AiStyle.onSage(context);
+
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _c.primary,
-          foregroundColor: _c.onPrimary,
-          disabledBackgroundColor: _c.primary.withValues(alpha: 0.5),
-          disabledForegroundColor: _c.onPrimary,
+          backgroundColor: fill,
+          foregroundColor: onFill,
+          disabledBackgroundColor: fill.withValues(alpha: 0.6),
+          disabledForegroundColor: onFill,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(vertical: 16),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
+            borderRadius: BorderRadius.circular(AiStyle.innerRadius),
           ),
         ),
         child: Row(
@@ -886,14 +887,17 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                 width: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: _c.onPrimary,
+                  color: onFill,
                 ),
               ),
               const SizedBox(width: 10),
             ],
             Text(
               label,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
