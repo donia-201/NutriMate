@@ -286,7 +286,7 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
                     // TheMealDB has one video for the whole recipe and no
                     // timestamps, so it is placed in the first step.
                     if (index == 0 && _videoId != null) ...[
-                      MealVideoPlayer(videoId: _videoId!),
+                      MealVideoPlayer(videoId: _videoId),
                       const SizedBox(height: 12),
                     ],
                     Text(
