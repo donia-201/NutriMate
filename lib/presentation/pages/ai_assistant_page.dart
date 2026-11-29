@@ -89,7 +89,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     }
     final favorites = context.read<FavoritesCubit>();
     _savedIds = favorites.state.ids;
-    // بيتحدّث لوحده لما المفضلة تتغير أو الحساب يتغير.
+    // Updates by itself when the favorites or the account change.
     _favoritesSub = favorites.stream.listen((state) {
       if (!mounted) return;
       setState(() => _savedIds = state.ids);
@@ -391,7 +391,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
               child: _buildBody(view, state),
             ),
             // Hidden while typing so it does not squeeze the input.
-            bottomNavigationBar: widget.embedded || keyboardOpen
+            bottomNavigationBar: (widget.embedded || keyboardOpen)
                 ? null
                 : BottomNavBar(
                     currentIndex: 2,
@@ -411,9 +411,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
       backgroundColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      leading: IconButton(
-        icon: Icon(Icons.arrow_back_ios_new, size: 19, color: _c.onSurface),
-        onPressed: () => _goBack(view),
       leadingWidth: 60,
       titleSpacing: 12,
       leading: Padding(
@@ -758,13 +755,14 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
 
     final summary = count == 0
         ? ''
-        : '${_cameFromAnalysis ? 'Your meal analysis - ' : ''}'
+        : '${_cameFromAnalysis ? 'Your meal analysis · ' : ''}'
               '$count healthier ${count == 1 ? 'recipe' : 'recipes'}';
 
     return _buildScrollableChat(
       children: [
         const AiNoticeBanner(
-          message: 'AI result · Estimates only. Check ingredients; '
+          message:
+              'AI result · Estimates only. Check ingredients; '
               'no allergy safety guarantees.',
           icon: Icons.info_outline,
         ),
@@ -774,10 +772,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         else ...[
           Text(
             summary,
-            style: TextStyle(
-              fontSize: 12,
-              color: AiStyle.bodyText(context),
-            ),
+            style: TextStyle(fontSize: 12, color: AiStyle.bodyText(context)),
           ),
           const SizedBox(height: 14),
           ...alternatives.map(_buildAlternativeCard),
@@ -856,10 +851,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         12,
       ),
       color: Theme.of(context).scaffoldBackgroundColor,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: children,
-      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
 

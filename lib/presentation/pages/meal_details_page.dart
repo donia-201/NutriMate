@@ -12,15 +12,16 @@ import '../../data/models/nutrition_model.dart';
 import '../../data/repositories/ai_repository.dart';
 import '../../data/repositories/nutrition_repository.dart';
 import '../cubit/ai_chat_cubit.dart';
-import '../cubit/meal_log_session.dart';
-import '../cubit/planner_cubit.dart';
-import 'ai_assistant_page.dart';
-import 'add_to_planner_sheet.dart';
-import 'cooking_details_page.dart';
-import '../widgets/ai/ai_style.dart';
 import '../cubit/favorites_cubit.dart';
 import '../cubit/favorites_state.dart';
+import '../cubit/meal_log_session.dart';
+import '../widgets/ai/ai_style.dart';
+import '../widgets/bottom_nav.dart';
 import '../widgets/screen_app_bar.dart';
+import 'add_to_planner_sheet.dart';
+import '../cubit/planner_cubit.dart';
+import 'ai_assistant_page.dart';
+import 'cooking_details_page.dart';
 
 class MealDetailsPage extends StatefulWidget {
   final MealModel meal;
@@ -44,6 +45,11 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
   bool _isLogging = false;
   String? _error;
   String? _detailsNotice;
+
+  /// Favorites live in [FavoritesCubit]. The details body is wrapped in a
+  /// BlocBuilder, so this is read again whenever the favorites change.
+  bool get _isFavorite =>
+      context.read<FavoritesCubit>().isFavorite(_meal.idMeal);
 
   @override
   void initState() {
@@ -160,11 +166,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     );
 
     final session = _resolveSession();
-    session?.stageMeal(
-      _meal,
-      nutrition: _nutrition,
-      eatenAt: tappedAt,
-    );
+    session?.stageMeal(_meal, nutrition: _nutrition, eatenAt: tappedAt);
 
     if (!mounted) return;
     setState(() => _isLogging = false);
@@ -247,11 +249,15 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _buildError(colors)
-              : _buildDetails(colors),
+          ? _buildError(colors)
+          : BlocBuilder<FavoritesCubit, FavoritesState>(
+              builder: (context, _) => _buildDetails(colors),
+            ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
-        onTap: (_) { Navigator.maybePop(context); },
+        onTap: (_) {
+          Navigator.maybePop(context);
+        },
       ),
     );
   }
@@ -310,7 +316,9 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             Expanded(
               child: _outlinedAction(
                 colors,
-                label: _isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
+                label: _isFavorite
+                    ? 'Remove from Favorites'
+                    : 'Add to Favorites',
                 onPressed: _isSavingFavorite ? null : _toggleFavorite,
               ),
             ),
@@ -329,9 +337,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         const SizedBox(height: 12),
         InkWell(
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => CookingDetailsPage(meal: _meal),
-            ),
+            MaterialPageRoute(builder: (_) => CookingDetailsPage(meal: _meal)),
           ),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
@@ -363,10 +369,10 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
   /// Photo with the title card overlapping its bottom edge.
   Widget _hero(ColorScheme colors, String meta) {
     Widget placeholder() => Container(
-          height: _heroImageHeight,
-          color: colors.surfaceContainerHighest,
-          child: const Icon(Icons.restaurant, size: 54),
-        );
+      height: _heroImageHeight,
+      color: colors.surfaceContainerHighest,
+      child: const Icon(Icons.restaurant, size: 54),
+    );
 
     return Stack(
       children: [
@@ -467,6 +473,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
           await showAddToPlannerSheet(
             context,
             _meal,
+            cubit: context.read<PlannerCubit>(),
             calories: _nutrition?.calories?.round() ?? 0,
           );
         },
@@ -587,8 +594,8 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     final display = value == null
         ? '-'
         : (value == value.roundToDouble()
-            ? value.toStringAsFixed(0)
-            : value.toStringAsFixed(1));
+              ? value.toStringAsFixed(0)
+              : value.toStringAsFixed(1));
 
     return Expanded(
       child: Column(
