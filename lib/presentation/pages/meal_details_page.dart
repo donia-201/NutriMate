@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/app_widgets.dart';
+import '../../core/guest_guard.dart';
 import '../../core/network/ai_api_config.dart';
 import '../../core/network/dio_client.dart';
 import '../../data/dataresource/ai_remote_darasource.dart';
@@ -152,37 +154,39 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     }
   }
 
-  MealLogSession? _resolveSession() => widget.logSession;
 
   Future<void> _logAsEaten() async {
     if (_isLogging) return;
-    setState(() => _isLogging = true);
     final tappedAt = DateTime.now();
 
-    final stagedEntry = StagedMealEntry(
-      meal: _meal,
-      nutrition: _nutrition,
-      eatenAt: tappedAt,
-    );
+    // جاية من شاشة Log meal: رجّعي الميل للشاشة اللي فاتت وهي هتضيفها
+    if (widget.logSession != null) {
+      Navigator.of(context).pop(
+        StagedMealEntry(meal: _meal, nutrition: _nutrition, eatenAt: tappedAt),
+      );
+      return;
+    }
 
-    final session = _resolveSession();
-    session?.stageMeal(_meal, nutrition: _nutrition, eatenAt: tappedAt);
-
+    // جاية من أي مكان تاني: سجّليها على طول
+    if (!await requireSignedIn(context, feature: 'Meal history')) return;
     if (!mounted) return;
-    setState(() => _isLogging = false);
 
-    final navigator = Navigator.of(context);
-    var foundLogMeal = false;
-    navigator.popUntil((route) {
-      if (route.settings.name == 'LogMealPage') {
-        foundLogMeal = true;
-        return true;
-      }
-      return route.isFirst;
-    });
-
-    if (!foundLogMeal && navigator.canPop()) {
-      navigator.pop(stagedEntry);
+    setState(() => _isLogging = true);
+    try {
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+      await _database.logMeal(
+        uid,
+        _meal,
+        nutrition: _nutrition,
+        eatenAt: tappedAt,
+      );
+      if (!mounted) return;
+      _message('Meal logged as eaten.');
+    } catch (e) {
+      if (!mounted) return;
+      _message(e.toString());
+    } finally {
+      if (mounted) setState(() => _isLogging = false);
     }
   }
 
