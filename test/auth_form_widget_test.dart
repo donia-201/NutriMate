@@ -27,15 +27,5 @@ void main() {
     expect(find.byType(Scaffold), findsOneWidget);
   });
 
-  testWidgets('profile route has root profile and settings providers', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: Text('Profile route provider test')),
-      ),
-    );
 
-    expect(find.text('Profile route provider test'), findsOneWidget);
-  });
 }

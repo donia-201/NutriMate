@@ -130,7 +130,7 @@ class _HomeViewState extends State<_HomeView> {
   }
 
   Future<void> _openMealDetails(MealModel meal, HomeCubit cubit) async {
-    await Navigator.of(context).push(
+    final result = await Navigator.of(context).push<Object?>(
       MaterialPageRoute(
         builder: (_) => MealDetailsPage(
           meal: meal,
@@ -139,6 +139,18 @@ class _HomeViewState extends State<_HomeView> {
       ),
     );
     if (!mounted) return;
+
+    // دوست Log as eaten: ضيفي الميل للجلسة وافتحي صفحة What did you eat
+    if (result is StagedMealEntry) {
+      _mealLogSession.stageMeal(
+        result.meal,
+        nutrition: result.nutrition,
+        eatenAt: result.eatenAt,
+      );
+      _openLogMealPage();
+      return;
+    }
+
     await cubit.refreshFavorites();
   }
 

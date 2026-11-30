@@ -16,6 +16,7 @@ import '../cubit/search_state.dart';
 import 'search_page.dart';
 import 'meal_details_page.dart';
 import '../widgets/meal_reminder_times_card.dart';
+import '../../core/empty_state_card.dart';
 
 final Set<String> _pendingPlannerRemovals = {};
 
@@ -404,38 +405,20 @@ class _PlannerView extends StatelessWidget {
     );
   }
 
-  Widget _emptyState(BuildContext context, PlannerCubit cubit, DateTime day) =>
-      Padding(
-        padding: const EdgeInsets.all(20),
-        child: AppCard(
-          child: Column(
-            children: [
-              Icon(
-                Icons.event_note_outlined,
-                size: 44,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 12),
-              Text('No meals planned for this day.', style: AppTheme.label),
-              const SizedBox(height: 6),
-              Text(
-                PlannerCubit.isPastDay(day)
-                    ? 'Past dates are view-only. No meals can be added.'
-                    : 'Add a recipe to keep your week organized.',
-                textAlign: TextAlign.center,
-                style: AppTheme.body.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (!PlannerCubit.isPastDay(day)) ...[
-                const SizedBox(height: 16),
-                _addButton(context, cubit, day),
-              ],
-            ],
-          ),
-        ),
-      );
-
+  Widget _emptyState(BuildContext context, PlannerCubit cubit, DateTime day) {
+    final isPast = PlannerCubit.isPastDay(day);
+    return EmptyStateCard(
+      icon: Icons.event_note_outlined,
+      title: 'No meals planned for this day.',
+      subtitle: isPast
+          ? 'Past dates are view-only. No meals can be added.'
+          : 'Add a recipe to keep your week organized.',
+      actionLabel: isPast
+          ? null
+          : (isGuestUser() ? 'Sign in to plan meals' : 'Add meal'),
+      onAction: () => _openSearch(context),
+    );
+  }
   // TODO: Add reminder scheduling when the notification service is available.
   Widget _addButton(BuildContext context, PlannerCubit cubit, DateTime day) =>
       ElevatedButton(

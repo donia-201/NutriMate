@@ -5,7 +5,8 @@ import 'package:nutri_mate/core/app_widgets.dart';
 import 'package:nutri_mate/data/models/meal_model.dart';
 import 'package:nutri_mate/presentation/cubit/favorites_state.dart';
 import 'package:nutri_mate/presentation/pages/meal_details_page.dart';
-
+import 'package:nutri_mate/core/empty_state_card.dart';
+import '../../core/guest_guard.dart';
 import '../cubit/favorites_cubit.dart';
 
 enum _FavoritesView { all, grid, list }
@@ -132,6 +133,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _body(BuildContext context, FavoritesState state, ColorScheme c) {
+    if (isGuestUser()) {
+      return EmptyStateCard(
+        icon: Icons.favorite_border,
+        title: 'No favorites yet.',
+        subtitle: 'Sign in to save recipes you love and find them here.',
+        actionLabel: 'Sign in to save favorites',
+        onAction: () => requireSignedIn(context, feature: 'Favorites'),
+      );
+    }
     if (state.isLoading && state.meals.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }

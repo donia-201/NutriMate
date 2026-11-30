@@ -36,12 +36,20 @@ class _LogMealPageState extends State<LogMealPage> {
 
   Future<void> _toggleFavorite(MealModel meal) async {
     if (!_pendingFavoriteIds.add(meal.idMeal)) return;
+
     try {
-      if (!await requireSignedIn(context, feature: 'Saving favorites')) return;
+      if (!await requireSignedIn(
+        context,
+        feature: 'Saving favorites',
+      )) {
+        return;
+      }
+
       if (!mounted) return;
 
       final favorites = context.read<FavoritesCubit>();
       final isFavorite = favorites.isFavorite(meal.idMeal);
+
       if (isFavorite) {
         final confirmed = await showActionConfirmationDialog(
           context,
@@ -51,6 +59,7 @@ class _LogMealPageState extends State<LogMealPage> {
           icon: Icons.favorite_border,
           accentColor: Theme.of(context).colorScheme.error,
         );
+
         if (!confirmed || !mounted) return;
       }
 
@@ -62,18 +71,21 @@ class _LogMealPageState extends State<LogMealPage> {
 
   Future<void> _pickDateTime() async {
     final current = widget.session.selectedDateTime;
+
     final pickedDate = await showDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
     );
+
     if (pickedDate == null || !mounted) return;
 
     final pickedTime = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(current),
     );
+
     if (pickedTime == null || !mounted) return;
 
     final combined = DateTime(
@@ -83,12 +95,15 @@ class _LogMealPageState extends State<LogMealPage> {
       pickedTime.hour,
       pickedTime.minute,
     );
+
     widget.session.updateSelectedDateTime(combined);
   }
 
   Future<void> _openSearchForLogging() async {
-    final searchCubit = context.read<SearchCubit>()..setMode(SearchMode.search);
-    final result = await Navigator.of(context).push<Object?>(
+    final searchCubit = context.read<SearchCubit>()
+      ..setMode(SearchMode.search);
+
+     await Navigator.of(context).push<Object?>(
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
           value: searchCubit,
@@ -103,18 +118,15 @@ class _LogMealPageState extends State<LogMealPage> {
         ),
       ),
     );
+
     if (!mounted) return;
-    if (result is StagedMealEntry) {
-      widget.session.stageMeal(
-        result.meal,
-        nutrition: result.nutrition,
-        eatenAt: result.eatenAt,
-      );
-    }
+
+
   }
 
   void _openConfirmation() {
     if (!widget.session.hasEntries) return;
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ConfirmLogMealPage(
@@ -128,6 +140,7 @@ class _LogMealPageState extends State<LogMealPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+
     final formattedDateTime = DateFormat(
       'MMM d, y · h:mm a',
     ).format(widget.session.selectedDateTime);
@@ -136,6 +149,7 @@ class _LogMealPageState extends State<LogMealPage> {
       animation: widget.session,
       builder: (context, _) {
         final entries = widget.session.entries;
+
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
@@ -204,7 +218,10 @@ class _LogMealPageState extends State<LogMealPage> {
                               ),
                             ),
                           ),
-                          Icon(Icons.search, color: colors.onSurface),
+                          Icon(
+                            Icons.search,
+                            color: colors.onSurface,
+                          ),
                         ],
                       ),
                     ),
@@ -219,7 +236,9 @@ class _LogMealPageState extends State<LogMealPage> {
                       ),
                       child: Text(
                         'No meals staged yet. Search for a meal and tap "Log as eaten" to add it here.',
-                        style: TextStyle(color: colors.onSurfaceVariant),
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     )
                   else
@@ -229,6 +248,7 @@ class _LogMealPageState extends State<LogMealPage> {
                       final meal = entry.meal;
                       final isFav = favState.ids.contains(meal.idMeal);
                       final kcal = entry.nutrition?.calories;
+
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Container(
@@ -250,14 +270,17 @@ class _LogMealPageState extends State<LogMealPage> {
                                     width: 68,
                                     height: 68,
                                     color: colors.surfaceContainerHighest,
-                                    child: const Icon(Icons.restaurant),
+                                    child: const Icon(
+                                      Icons.restaurant,
+                                    ),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       meal.strMeal,
@@ -394,12 +417,13 @@ class _LogMealPageState extends State<LogMealPage> {
                   SizedBox(
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: entries.isEmpty ? null : _openConfirmation,
+                      onPressed:
+                      entries.isEmpty ? null : _openConfirmation,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryGreen,
                         foregroundColor: AppColors.buttonText,
-                        disabledBackgroundColor: AppColors.primaryGreen
-                            .withValues(alpha: 0.45),
+                        disabledBackgroundColor:
+                        AppColors.primaryGreen.withValues(alpha: 0.45),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
@@ -420,7 +444,8 @@ class _LogMealPageState extends State<LogMealPage> {
           ),
           bottomNavigationBar: BottomNavBar(
             currentIndex: 0,
-            onTap: widget.onBottomNavTap ?? (_) => Navigator.of(context).pop(),
+            onTap: widget.onBottomNavTap ??
+                    (_) => Navigator.of(context).pop(),
           ),
         );
       },
@@ -447,33 +472,42 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
 
   Future<void> _confirmConsumedMeal() async {
     if (_submitting) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null || uid.isEmpty) {
-      if (!await requireSignedIn(
-        context,
-        feature: 'Saving nutrition insights',
-      )) {
-        return;
-      }
-      if (!mounted) return;
+
+    if (!await requireSignedIn(
+      context,
+      feature: 'Meal history',
+    )) {
+      return;
     }
 
-    final activeUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (!mounted) return;
+
+    final activeUid = FirebaseAuth.instance.currentUser!.uid;
+    debugPrint('CONFIRM start uid=$activeUid');
+
     setState(() => _submitting = true);
+
     try {
       await widget.session.confirmAll(activeUid);
+      debugPrint('CONFIRM done');
+
       if (!mounted) return;
+
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => InsightsPage(
             onBottomNavTap: widget.onBottomNavTap,
           ),
         ),
-        (route) => route.isFirst,
+            (route) => route.isFirst,
       );
     } catch (e) {
+      debugPrint('CONFIRM error: $e');
+
       if (!mounted) return;
+
       setState(() => _submitting = false);
+
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -495,6 +529,7 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
     double totalProtein = 0;
     double totalCarbs = 0;
     double totalFat = 0;
+
     for (final entry in entries) {
       totalKcal += entry.nutrition?.calories ?? 0;
       totalProtein += entry.nutrition?.protein ?? 0;
@@ -504,7 +539,9 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
 
     final firstTimeText = entries.isEmpty
         ? ''
-        : DateFormat('MMM d, y · h:mm a').format(entries.first.eatenAt);
+        : DateFormat(
+      'MMM d, y · h:mm a',
+    ).format(entries.first.eatenAt);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -513,7 +550,8 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          onPressed:
+          _submitting ? null : () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Log as eaten',
@@ -531,6 +569,7 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
             ...entries.map((entry) {
               final meal = entry.meal;
               final kcal = entry.nutrition?.calories;
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Container(
@@ -559,7 +598,8 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                          CrossAxisAlignment.start,
                           children: [
                             Text(
                               meal.strMeal,
@@ -633,11 +673,11 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
                   const SizedBox(height: 10),
                   Text(
                     'Log ${entries.length} meal(s) for $firstTimeText. '
-                    'Estimated: ${totalKcal.round()} kcal · '
-                    '${totalProtein.round()}g protein · '
-                    '${totalCarbs.round()}g carbs · '
-                    '${totalFat.round()}g fat. '
-                    'This updates Insights, not Planner.',
+                        'Estimated: ${totalKcal.round()} kcal · '
+                        '${totalProtein.round()}g protein · '
+                        '${totalCarbs.round()}g carbs · '
+                        '${totalFat.round()}g fat. '
+                        'This updates Insights, not Planner.',
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.45,
@@ -649,7 +689,8 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: _submitting ? null : _confirmConsumedMeal,
+                      onPressed:
+                      _submitting ? null : _confirmConsumedMeal,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryGreen,
                         foregroundColor: AppColors.buttonText,
@@ -662,7 +703,9 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
                         _submitting
                             ? 'Saving...'
                             : 'Confirm consumed meal',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -671,8 +714,9 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
                     width: double.infinity,
                     height: 48,
                     child: OutlinedButton(
-                      onPressed:
-                          _submitting ? null : () => Navigator.of(context).pop(),
+                      onPressed: _submitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
@@ -689,7 +733,8 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
-        onTap: widget.onBottomNavTap ?? (_) => Navigator.of(context).pop(),
+        onTap: widget.onBottomNavTap ??
+                (_) => Navigator.of(context).pop(),
       ),
     );
   }

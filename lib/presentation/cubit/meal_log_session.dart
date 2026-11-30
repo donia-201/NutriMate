@@ -40,18 +40,21 @@ class MealLogSession extends ChangeNotifier {
   bool get hasEntries => _entries.isNotEmpty;
 
   void stageMeal(
-    MealModel meal, {
-    NutritionModel? nutrition,
-    DateTime? eatenAt,
-  }) {
+      MealModel meal, {
+        NutritionModel? nutrition,
+        DateTime? eatenAt,
+      }) {
     final timestamp = eatenAt ?? DateTime.now();
+
+    // لو نفس الميل بنفس الوقت اتضافت قبل كده، تجاهلي
+    final alreadyStaged = _entries.any(
+          (e) => e.meal.idMeal == meal.idMeal && e.eatenAt == timestamp,
+    );
+    if (alreadyStaged) return;
+
     _selectedDateTime = timestamp;
     _entries.add(
-      StagedMealEntry(
-        meal: meal,
-        nutrition: nutrition,
-        eatenAt: timestamp,
-      ),
+      StagedMealEntry(meal: meal, nutrition: nutrition, eatenAt: timestamp),
     );
     notifyListeners();
   }
@@ -71,19 +74,21 @@ class MealLogSession extends ChangeNotifier {
   }
 
   Future<void> confirmAll(String uid) async {
-    for (final entry in _entries) {
-      await _database.logMeal(
-        uid,
-        entry.meal,
-        nutrition: entry.nutrition,
-        eatenAt: entry.eatenAt,
-      );
+    try {
+      while (_entries.isNotEmpty) {
+        final entry = _entries.first;
+        await _database.logMeal(
+          uid,
+          entry.meal,
+          nutrition: entry.nutrition,
+          eatenAt: entry.eatenAt,
+        );
+        _entries.removeAt(0);
+      }
+    } finally {
+      notifyListeners();
     }
-    _entries.clear();
-    notifyListeners();
-  }
-
-  void clear() {
+  }  void clear() {
     _entries.clear();
     notifyListeners();
   }
