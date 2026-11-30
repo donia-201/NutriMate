@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,6 +13,8 @@ import 'package:nutri_mate/presentation/pages/planner_page.dart';
 import 'package:nutri_mate/core/guest_guard.dart';
 import 'package:nutri_mate/presentation/widgets/meal_reminder_times_card.dart';
 
+import 'meal_history_page.dart';
+
 final Set<String> _pendingProfileActions = {};
 
 class ProfileScreen extends StatelessWidget {
@@ -18,9 +22,6 @@ class ProfileScreen extends StatelessWidget {
 
   const ProfileScreen({super.key, this.onDestinationChanged});
 
-  void _soon(BuildContext context) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(const SnackBar(content: Text('Coming soon')));
 
   void _openEditProfile(BuildContext context) => Navigator.push(
     context,
@@ -137,11 +138,12 @@ class ProfileScreen extends StatelessWidget {
                   CircleAvatar(
                     radius: 36,
                     backgroundColor: c.outline.withValues(alpha: .4),
-                    child: Icon(
-                      Icons.person_outline,
-                      size: 36,
-                      color: c.onSurface,
-                    ),
+                    backgroundImage: profile.photoPath != null
+                        ? FileImage(File(profile.photoPath!))
+                        : null,
+                    child: profile.photoPath == null
+                        ? Icon(Icons.person_outline, size: 36, color: c.onSurface)
+                        : null,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -226,11 +228,14 @@ class ProfileScreen extends StatelessWidget {
                       }
                     },
                   ),
-                  _MenuTile(
-                    Icons.history,
-                    'Meal History',
-                    () => _soon(context),
-                  ),
+                  _MenuTile(Icons.history, 'Meal History', () async {
+                    if (!await requireSignedIn(context, feature: 'Meal history')) return;
+                    if (!context.mounted) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MealHistoryPage()),
+                    );
+                  }),
                   SwitchListTile(
                     secondary: Icon(
                       Icons.dark_mode_outlined,
@@ -284,21 +289,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             // ---------- Sync status ----------
-            AppCard(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Icon(Icons.sync, size: 18, color: c.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Synced across devices - Simulated sync status',
-                      style: AppTheme.small.copyWith(color: c.onSurfaceVariant),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+
           ],
         ),
       ),

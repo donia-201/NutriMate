@@ -4,6 +4,8 @@ import 'package:nutri_mate/core/app_theme.dart';
 import 'package:nutri_mate/core/app_widgets.dart';
 import 'package:nutri_mate/presentation/cubit/profile_cubit.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -22,6 +24,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _confirmPassword;
   late String _dietary;
   bool _saving = false;
+  File? _photo;
 
   @override
   void initState() {
@@ -35,6 +38,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _newPassword = TextEditingController();
     _confirmPassword = TextEditingController();
     _dietary = p.dietary;
+    if (p.photoPath != null) _photo = File(p.photoPath!);
   }
 
   @override
@@ -46,7 +50,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _confirmPassword.dispose();
     super.dispose();
   }
+  Future<void> _pickPhoto() async {
+    debugPrint('PICK tapped');
+    try {
+      final picked = await ImagePicker().pickImage(
 
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        imageQuality: 80,
+      );
+      debugPrint('PICK result: ${picked?.path}');
+      if (picked == null) return;
+      setState(() => _photo = File(picked.path));
+    } catch (e) {
+      debugPrint('PICK error: $e');
+    }
+  }
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -60,6 +79,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           currentPassword: _currentPassword.text,
           newPassword: _newPassword.text,
         );
+      }
+      if (_photo != null) {
+        await cubit.setPhoto(_photo!);
       }
 
       await cubit.save(
@@ -122,18 +144,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   CircleAvatar(
                     radius: 32,
                     backgroundColor: c.surface,
-                    child: Icon(
-                      Icons.person_outline,
-                      size: 32,
-                      color: c.onSurface,
-                    ),
+                    backgroundImage: _photo != null ? FileImage(_photo!) : null,
+                    child: _photo == null
+                        ? Icon(Icons.person_outline, size: 32, color: c.onSurface)
+                        : null,
                   ),
+                  // const SizedBox(width: 12),
+                  // Expanded(
+                  //   child: AppButton(
+                  //     label: 'Change photo',
+                  //     outlined: true,
+                  //     onPressed: _pickPhoto,
+                  //   ),
+                  // ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: AppButton(
                       label: 'Choose from gallery',
                       outlined: true,
-                      onPressed: () {}, // محتاجة image_picker، نضيفها بعدين
+                      onPressed: _pickPhoto, // محتاجة image_picker، نضيفها بعدين
                     ),
                   ),
                 ],
