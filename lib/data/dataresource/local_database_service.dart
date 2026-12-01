@@ -60,7 +60,7 @@ class LocalDatabaseService {
 
     return openDatabase(
       p.join(path, 'nutrimate_home.db'),
-      version: 7,
+      version: 8,
 
       onCreate: (db, version) async {
         await db.execute('''
@@ -107,6 +107,9 @@ class LocalDatabaseService {
         }
         if (oldVersion < 7) {
           await _createAppCacheTable(db);
+        }
+        if (oldVersion < 8) {
+          await _ensurePlannedMealConsumptionColumns(db);
         }
       },
     );
@@ -297,7 +300,9 @@ class LocalDatabaseService {
 
     try {
       final db = await database;
-      final loggedAt = (eatenAt ?? DateTime.now()).millisecondsSinceEpoch;
+      final loggedDateTime = eatenAt ?? DateTime.now();
+      final loggedAt = loggedDateTime.millisecondsSinceEpoch;
+      final slot = _plannerSlotFor(loggedDateTime);
       await db.transaction((txn) async {
         await txn.insert('logged_meals', {
           'uid': uid,
@@ -318,6 +323,35 @@ class LocalDatabaseService {
           'fat': nutrition?.fat,
           'isEstimated': nutrition?.isEstimated == true ? 1 : 0,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        final plannedMeals = await txn.query(
+          'planned_meals',
+          where: 'uid = ? AND idMeal = ? AND day = ?',
+          whereArgs: [uid, meal.idMeal, _dayKey(loggedDateTime)],
+        );
+        Map<String, Object?>? plannedMatch;
+        if (plannedMeals.length == 1) {
+          plannedMatch = plannedMeals.single;
+        } else if (slot != null) {
+          for (final planned in plannedMeals) {
+            if (planned['slot'] == slot) {
+              plannedMatch = planned;
+              break;
+            }
+          }
+        }
+        if (plannedMatch != null) {
+          await txn.update(
+            'planned_meals',
+            {'isConsumed': 1, 'consumedAt': loggedAt},
+            where: 'uid = ? AND idMeal = ? AND day = ? AND slot = ?',
+            whereArgs: [
+              uid,
+              meal.idMeal,
+              _dayKey(loggedDateTime),
+              plannedMatch['slot'],
+            ],
+          );
+        }
       });
       mealLogsRevision.value++;
     } catch (_) {
@@ -526,10 +560,32 @@ class LocalDatabaseService {
         slotOrder INTEGER NOT NULL,
         servings INTEGER NOT NULL DEFAULT 1,
         calories INTEGER NOT NULL DEFAULT 0,
+        isConsumed INTEGER NOT NULL DEFAULT 0,
+        consumedAt INTEGER,
         uid TEXT NOT NULL,
         UNIQUE(uid, day, slot)
       )
     ''');
+  }
+
+  Future<void> _ensurePlannedMealConsumptionColumns(Database db) async {
+    await _createPlannedMealsTable(db);
+    final columns = await db.rawQuery('PRAGMA table_info(planned_meals)');
+    final columnNames = columns
+        .map((column) => column['name'])
+        .whereType<String>()
+        .toSet();
+    if (!columnNames.contains('isConsumed')) {
+      await db.execute(
+        'ALTER TABLE planned_meals '
+        'ADD COLUMN isConsumed INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (!columnNames.contains('consumedAt')) {
+      await db.execute(
+        'ALTER TABLE planned_meals ADD COLUMN consumedAt INTEGER',
+      );
+    }
   }
 
   Future<void> _createFavoritesTable(Database db) async {
@@ -545,6 +601,13 @@ class LocalDatabaseService {
 
   String _dayKey(DateTime value) =>
       DateTime(value.year, value.month, value.day).toIso8601String();
+
+  String? _plannerSlotFor(DateTime value) {
+    if (value.hour >= 5 && value.hour < 11) return 'Breakfast';
+    if (value.hour >= 11 && value.hour < 15) return 'Lunch';
+    if (value.hour >= 17 && value.hour < 22) return 'Dinner';
+    return null;
+  }
 
   int _slotOrder(String slot) =>
       const {'Breakfast': 0, 'Lunch': 1, 'Dinner': 2}[slot] ?? 3;

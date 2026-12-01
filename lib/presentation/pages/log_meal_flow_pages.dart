@@ -475,7 +475,7 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
 
     if (!await requireSignedIn(
       context,
-      feature: 'Meal history',
+      feature: 'Logging meals',
     )) {
       return;
     }

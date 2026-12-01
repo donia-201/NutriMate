@@ -70,6 +70,57 @@ void main() {
       expect(logs.first['calories'], isNull);
     });
 
+    test('consumes only the planned meal matching uid, date, and slot', () async {
+      const uid = 'user-consume-match';
+      final now = DateTime.now();
+      final day = DateTime(now.year, now.month, now.day);
+      final at = DateTime(day.year, day.month, day.day, 12, 30);
+      final matchingMeal = _planned('planned-match', day, 'Lunch');
+      await db.savePlannedMeal(uid, matchingMeal);
+      await db.savePlannedMeal(
+        'another-user',
+        _planned('planned-match', day, 'Lunch'),
+      );
+      await db.savePlannedMeal(
+        uid,
+        _planned('planned-match', day, 'Breakfast'),
+      );
+
+      await db.logMeal(uid, _meal('planned-match'), eatenAt: at);
+
+      final consumed = await db.getPlannedMeal(uid, day, 'Lunch');
+      expect(consumed!.isConsumed, isTrue);
+      expect(consumed.consumedAt, at);
+      expect(
+        (await db.getPlannedMeal('another-user', day, 'Lunch'))!.isConsumed,
+        isFalse,
+      );
+      expect(
+        (await db.getPlannedMeal(uid, day, 'Breakfast'))!.isConsumed,
+        isFalse,
+      );
+    });
+
+    test('consumes a unique planned meal outside a standard meal window', () async {
+      const uid = 'user-consume-snack';
+      final now = DateTime.now();
+      final day = DateTime(now.year, now.month, now.day);
+      await db.savePlannedMeal(
+        uid,
+        _planned('planned-snack', day, 'Lunch'),
+      );
+
+      await db.logMeal(
+        uid,
+        _meal('planned-snack'),
+        eatenAt: DateTime(day.year, day.month, day.day, 16),
+      );
+
+      final planned = await db.getPlannedMeal(uid, day, 'Lunch');
+      expect(planned!.isConsumed, isTrue);
+      expect(planned.consumedAt, DateTime(day.year, day.month, day.day, 16));
+    });
+
     test('does not bump mealLogsRevision when it fails', () async {
       final before = db.mealLogsRevision.value;
 
@@ -319,5 +370,53 @@ void main() {
       expect(await db.getCacheValue('a'), '1');
       expect(await db.getCacheValue('b'), '2');
     });
+  });
+
+  test('upgrades planned meals with consumption columns without data loss', () async {
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    final rawDb = await db.database;
+    await rawDb.execute('DROP TABLE planned_meals');
+    await rawDb.execute('''
+      CREATE TABLE planned_meals (
+        localId INTEGER PRIMARY KEY AUTOINCREMENT,
+        idMeal TEXT NOT NULL,
+        strMeal TEXT NOT NULL,
+        strMealThumb TEXT NOT NULL,
+        strCategory TEXT,
+        strArea TEXT,
+        day TEXT NOT NULL,
+        slot TEXT NOT NULL,
+        slotOrder INTEGER NOT NULL,
+        servings INTEGER NOT NULL DEFAULT 1,
+        calories INTEGER NOT NULL DEFAULT 0,
+        uid TEXT NOT NULL,
+        UNIQUE(uid, day, slot)
+      )
+    ''');
+    await rawDb.insert('planned_meals', {
+      'idMeal': 'legacy',
+      'strMeal': 'Legacy meal',
+      'strMealThumb': '',
+      'day': day.toIso8601String(),
+      'slot': 'Lunch',
+      'slotOrder': 1,
+      'servings': 1,
+      'calories': 0,
+      'uid': 'upgrade-user',
+    });
+    await rawDb.execute('PRAGMA user_version = 7');
+    await db.resetForTests();
+
+    final migrated = await db.getPlannedMealsBetween(
+      'upgrade-user',
+      day,
+      day,
+    );
+
+    expect(migrated, hasLength(1));
+    expect(migrated.single.idMeal, 'legacy');
+    expect(migrated.single.isConsumed, isFalse);
+    expect(migrated.single.consumedAt, isNull);
   });
 }

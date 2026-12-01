@@ -236,6 +236,12 @@ class _PlannerView extends StatelessWidget {
     final grouped = <String, PlannedMeal>{
       for (final meal in state.meals) meal.slot: meal,
     };
+    final consumedCount = state.meals.where((meal) => meal.isConsumed).length;
+    final status = consumedCount == state.meals.length
+        ? 'All planned meals consumed'
+        : consumedCount == 0
+        ? 'Planned, not consumed'
+        : '$consumedCount of ${state.meals.length} meals consumed';
     final isPast = PlannerCubit.isPastDay(state.selectedDay);
     return SliverList(
       delegate: SliverChildListDelegate([
@@ -245,7 +251,7 @@ class _PlannerView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${DateFormat('EEE, MMM d').format(state.selectedDay)} - Planned, not consumed',
+                '${DateFormat('EEE, MMM d').format(state.selectedDay)} - $status',
                 style: AppTheme.subTitle.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -351,12 +357,52 @@ class _PlannerView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        'Planned, not consumed',
-                        style: AppTheme.small.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      if (meal.isConsumed)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.smallRadius,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 15,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimaryContainer,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Consumed',
+                                style: AppTheme.small.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimaryContainer,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Text(
+                          'Planned, not consumed',
+                          style: AppTheme.small.copyWith(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -419,6 +465,7 @@ class _PlannerView extends StatelessWidget {
       onAction: () => _openSearch(context),
     );
   }
+
   // TODO: Add reminder scheduling when the notification service is available.
   Widget _addButton(BuildContext context, PlannerCubit cubit, DateTime day) =>
       ElevatedButton(

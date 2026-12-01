@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -19,6 +18,7 @@ import '../cubit/ai_chat_cubit.dart';
 import '../cubit/favorites_cubit.dart';
 import '../cubit/favorites_state.dart';
 import '../cubit/meal_log_session.dart';
+import '../cubit/search_cubit.dart';
 import '../widgets/ai/ai_style.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/screen_app_bar.dart';
@@ -26,6 +26,7 @@ import 'add_to_planner_sheet.dart';
 import '../cubit/planner_cubit.dart';
 import 'ai_assistant_page.dart';
 import 'cooking_details_page.dart';
+import 'log_meal_flow_pages.dart';
 
 class MealDetailsPage extends StatefulWidget {
   final MealModel meal;
@@ -167,9 +168,11 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     }
   }
 
-
   Future<void> _logAsEaten() async {
     if (_isLogging) return;
+    if (!await requireSignedIn(context, feature: 'Logging meals')) return;
+    if (!mounted) return;
+
     final tappedAt = DateTime.now();
 
     // جاية من شاشة Log meal: رجّعي الميل للشاشة اللي فاتت وهي هتضيفها
@@ -180,25 +183,23 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
       return;
     }
 
-    // جاية من أي مكان تاني: سجّليها على طول
-    if (!await requireSignedIn(context, feature: 'Meal history')) return;
-    if (!mounted) return;
-
+    final session = MealLogSession();
+    session.stageMeal(_meal, nutrition: _nutrition, eatenAt: tappedAt);
     setState(() => _isLogging = true);
     try {
-      final uid = FirebaseAuth.instance.currentUser!.uid;
-      await _database.logMeal(
-        uid,
-        _meal,
-        nutrition: _nutrition,
-        eatenAt: tappedAt,
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => BlocProvider(
+            create: (_) => SearchCubit(),
+            child: LogMealPage(session: session),
+          ),
+        ),
       );
-      if (!mounted) return;
-      _message('Meal logged as eaten.');
     } catch (e) {
       if (!mounted) return;
-      _message(e.toString());
+      _message('Could not open meal logging. Please try again.');
     } finally {
+      session.dispose();
       if (mounted) setState(() => _isLogging = false);
     }
   }
@@ -495,11 +496,18 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         Theme.of(context).colorScheme,
         label: 'Add to Planner',
         onPressed: () async {
-          await showAddToPlannerSheet(
+          final addedMeal = await showAddToPlannerSheet(
             context,
             _meal,
             cubit: context.read<PlannerCubit>(),
             calories: _nutrition?.calories?.round() ?? 0,
+          );
+          if (!mounted || addedMeal == null) return;
+          final day = MaterialLocalizations.of(
+            context,
+          ).formatMediumDate(addedMeal.day);
+          _message(
+            '${_meal.strMeal} added to your planner for $day, ${addedMeal.slot}.',
           );
         },
       ),

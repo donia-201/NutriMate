@@ -7,7 +7,14 @@ import '../../core/guest_guard.dart';
 import '../../data/models/meal_model.dart';
 import '../cubit/planner_cubit.dart';
 
-Future<bool?> showAddToPlannerSheet(
+class AddedPlannedMeal {
+  final DateTime day;
+  final String slot;
+
+  const AddedPlannedMeal({required this.day, required this.slot});
+}
+
+Future<AddedPlannedMeal?> showAddToPlannerSheet(
   BuildContext context,
   MealModel meal, {
   DateTime? initialDay,
@@ -23,13 +30,13 @@ Future<bool?> showAddToPlannerSheet(
         ),
       ),
     );
-    return false;
+    return null;
   }
   if (!await requireSignedIn(context, feature: 'Meal planning')) {
-    return false;
+    return null;
   }
-  if (!context.mounted) return false;
-  return showModalBottomSheet<bool>(
+  if (!context.mounted) return null;
+  return showModalBottomSheet<AddedPlannedMeal>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -347,7 +354,7 @@ class _PlannerSheetState extends State<_PlannerSheet> {
         );
         return;
       }
-      Navigator.pop(context, true);
+      Navigator.pop(context, AddedPlannedMeal(day: _day, slot: _slot));
     } finally {
       if (mounted && _isConfirming) {
         setState(() => _isConfirming = false);
