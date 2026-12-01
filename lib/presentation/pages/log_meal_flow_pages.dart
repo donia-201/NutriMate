@@ -445,7 +445,7 @@ class _LogMealPageState extends State<LogMealPage> {
           bottomNavigationBar: BottomNavBar(
             currentIndex: 0,
             onTap: widget.onBottomNavTap ??
-                    (_) => Navigator.of(context).pop(),
+                    (index) => BottomNavBar.goToTab(context, index),
           ),
         );
       },
@@ -734,7 +734,7 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
         onTap: widget.onBottomNavTap ??
-                (_) => Navigator.of(context).pop(),
+                (index) => BottomNavBar.goToTab(context, index),
       ),
     );
   }

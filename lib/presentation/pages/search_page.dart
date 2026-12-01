@@ -253,9 +253,7 @@ class _SearchViewState extends State<_SearchView> {
                   currentIndex: 0,
                   onTap:
                       widget.onBottomNavTap ??
-                      (_) {
-                        Navigator.maybePop(context);
-                      },
+                      (index) => BottomNavBar.goToTab(context, index),
                 ),
               );
       },

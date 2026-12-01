@@ -74,6 +74,15 @@ class _HomeViewState extends State<_HomeView> {
   void initState() {
     super.initState();
     _mealLogSession = MealLogSession();
+    BottomNavBar.requestedTab.addListener(_onTabRequested);
+  }
+
+  /// A screen above Home asked for another bottom-nav tab.
+  void _onTabRequested() {
+    final index = BottomNavBar.requestedTab.value;
+    if (index == null) return;
+    BottomNavBar.requestedTab.value = null;
+    if (mounted) setState(() => _currentBottomNavIndex = index);
   }
 
   Future<void> _toggleFavorite(MealModel meal) async {
@@ -104,6 +113,7 @@ class _HomeViewState extends State<_HomeView> {
 
   @override
   void dispose() {
+    BottomNavBar.requestedTab.removeListener(_onTabRequested);
     _mealLogSession.dispose();
     _homeSearchController.dispose();
     _homeSearchFocusNode.dispose();

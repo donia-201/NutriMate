@@ -289,4 +289,35 @@ void main() {
     expect(row['fat'], 61);
     expect(row['isEstimated'], 1);
   });
+
+  // ---------------------------------------------------------------------------
+  // Small key/value cache (nutrition results, meal of the day)
+  // ---------------------------------------------------------------------------
+
+  group('app cache', () {
+    test('returns null for a key that was never saved', () async {
+      expect(await db.getCacheValue('missing-key'), isNull);
+    });
+
+    test('saves and reads a value', () async {
+      await db.putCacheValue('nutrition:test', '{"calories":100}');
+
+      expect(await db.getCacheValue('nutrition:test'), '{"calories":100}');
+    });
+
+    test('saving the same key again replaces the old value', () async {
+      await db.putCacheValue('mealOfDay:2026-12-01', 'first');
+      await db.putCacheValue('mealOfDay:2026-12-01', 'second');
+
+      expect(await db.getCacheValue('mealOfDay:2026-12-01'), 'second');
+    });
+
+    test('different keys do not affect each other', () async {
+      await db.putCacheValue('a', '1');
+      await db.putCacheValue('b', '2');
+
+      expect(await db.getCacheValue('a'), '1');
+      expect(await db.getCacheValue('b'), '2');
+    });
+  });
 }

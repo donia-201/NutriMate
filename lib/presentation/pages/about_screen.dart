@@ -5,6 +5,12 @@ import 'package:nutri_mate/core/app_widgets.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
+  static const List<String> developers = [
+    'Donia Afify',
+    'Habiba Ragab',
+    'Mariam Alaa',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
@@ -60,8 +66,15 @@ class AboutScreen extends StatelessWidget {
                     style: AppTheme.body.copyWith(color: c.onSurface),
                   ),
                   const Divider(height: 28),
-                  _InfoRow(Icons.code, 'Developer', ''),
+                  Text(
+                    'Developers',
+                    style: AppTheme.label.copyWith(color: c.onSurface),
+                  ),
                   const SizedBox(height: 12),
+                  for (final name in developers) ...[
+                    _InfoRow(Icons.code, name, ''),
+                    const SizedBox(height: 12),
+                  ],
                   _InfoRow(Icons.info_outline, 'Version', '1.0.0'),
                   const SizedBox(height: 16),
                   Text(

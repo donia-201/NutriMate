@@ -14,8 +14,6 @@ enum InsightPeriod { today, week, month, custom }
 class InsightsPage extends StatefulWidget {
   final ValueChanged<int>? onBottomNavTap;
 
-  /// True when the page is a tab inside the home shell. The shell already
-  /// has the bottom navigation bar, so the page must not add a second one.
   final bool embedded;
 
   /// Called by the back arrow. As a tab there is nothing to pop, so the
@@ -320,9 +318,7 @@ class InsightsPageState extends State<InsightsPage> {
               currentIndex: 0,
               onTap:
                   widget.onBottomNavTap ??
-                  (_) {
-                    Navigator.maybePop(context);
-                  },
+                  (index) => BottomNavBar.goToTab(context, index),
             ),
     );
   }

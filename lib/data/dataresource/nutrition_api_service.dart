@@ -67,6 +67,21 @@ class NutritionApiService {
     }
   }
 
+  /// Fire-and-forget request that only wakes the server. Any answer
+  /// (even 404) is fine; errors are ignored.
+  Future<void> warmUp() async {
+    if (!_isConfigured) return;
+    try {
+      await _client.get<dynamic>(
+        '',
+        options: Options(
+          receiveTimeout: const Duration(seconds: 20),
+          validateStatus: (_) => true,
+        ),
+      );
+    } catch (_) {}
+  }
+
   void dispose() {
     if (_ownsClient) {
       _client.dispose();
