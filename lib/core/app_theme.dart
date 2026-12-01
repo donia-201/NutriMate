@@ -33,7 +33,7 @@ class AppColors {
   static const Color darkBorder = Color(0xFF3D3F33);
 
   // ---------- Favorite heart ----------
-  static const Color heart = Color(0xFFC9A27A);
+  static const Color heart = accentHeart;
 }
 
 class AppTheme {

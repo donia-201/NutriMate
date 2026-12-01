@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
   static const Color textHint = Color(0xFFA8A8A8);
   static const Color divider = Color(0xFFF0EDE5);
   static const Color accentHeart = Color(0xFFC29B72);   
-  static const Color buttonText = Color(0xFFFFFFFF);
+  static const Color buttonText = Color(0xFF4B4A38);
 
   static const Color dotInactive = Color(0xFFE0DCD3); 
   

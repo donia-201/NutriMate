@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nutri_mate/core/services/meal_notification_service.dart';
@@ -21,6 +22,13 @@ class _MockFavoritesCubit extends Mock implements FavoritesCubit {}
 
 class _FakeMealModel extends Fake implements MealModel {}
 
+void _stubMealLogsRevision(
+  _MockLocalDatabaseService database,
+  ValueNotifier<int> revision,
+) {
+  when(() => database.mealLogsRevision).thenReturn(revision);
+}
+
 void main() {
   test('planner loads an empty local day and supports retry', () async {
     registerFallbackValue(DateTime(2026));
@@ -30,6 +38,7 @@ void main() {
     when(() => auth.authStateChanges()).thenAnswer((_) => const Stream.empty());
 
     final database = _MockLocalDatabaseService();
+    _stubMealLogsRevision(database, ValueNotifier(0));
     var shouldFail = true;
     when(() => database.getPlannedMealsBetween(any(), any(), any())).thenAnswer(
       (_) async {
@@ -68,6 +77,7 @@ void main() {
     when(() => auth.authStateChanges()).thenAnswer((_) => const Stream.empty());
 
     final database = _MockLocalDatabaseService();
+    _stubMealLogsRevision(database, ValueNotifier(0));
     final cubit = PlannerCubit(databaseService: database, auth: auth);
 
     await cubit.saveMeal(
@@ -121,6 +131,7 @@ void main() {
     when(() => auth.authStateChanges()).thenAnswer((_) => const Stream.empty());
 
     final database = _MockLocalDatabaseService();
+    _stubMealLogsRevision(database, ValueNotifier(0));
     final cubit = PlannerCubit(databaseService: database, auth: auth);
 
     await cubit.saveMeal(
@@ -163,6 +174,7 @@ void main() {
     final plannedMeals = <PlannedMeal>[];
     var isFavorite = false;
     final database = _MockLocalDatabaseService();
+    _stubMealLogsRevision(database, ValueNotifier(0));
     when(
       () => database.getPlannedMealsBetween(any(), any(), any()),
     ).thenAnswer((_) async => List.of(plannedMeals));
@@ -204,5 +216,44 @@ void main() {
     verify(() => notifications.syncScheduledMeals()).called(2);
 
     await cubit.close();
+  });
+
+  test('planner reloads consumed state after a meal is logged', () async {
+    final auth = _MockFirebaseAuth();
+    when(() => auth.currentUser).thenReturn(null);
+    when(() => auth.authStateChanges()).thenAnswer((_) => const Stream.empty());
+
+    final revision = ValueNotifier<int>(0);
+    final database = _MockLocalDatabaseService();
+    _stubMealLogsRevision(database, revision);
+    final plannedMeals = <PlannedMeal>[];
+    when(
+      () => database.getPlannedMealsBetween(any(), any(), any()),
+    ).thenAnswer((_) async => List.of(plannedMeals));
+
+    final cubit = PlannerCubit(databaseService: database, auth: auth);
+    await cubit.initialize();
+    expect(cubit.state.meals, isEmpty);
+
+    plannedMeals.add(
+      PlannedMeal(
+        idMeal: '1',
+        strMeal: 'Test meal',
+        strMealThumb: '',
+        day: cubit.state.selectedDay,
+        slot: 'Lunch',
+        isConsumed: true,
+        consumedAt: DateTime.now(),
+      ),
+    );
+    final refreshedState = cubit.stream.firstWhere(
+      (state) => state.meals.any((meal) => meal.isConsumed),
+    );
+    revision.value++;
+
+    expect((await refreshedState).meals.single.isConsumed, isTrue);
+
+    await cubit.close();
+    revision.dispose();
   });
 }

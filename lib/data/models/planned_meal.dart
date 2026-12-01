@@ -11,6 +11,8 @@ class PlannedMeal {
   final String slot;
   final int servings;
   final int calories;
+  final bool isConsumed;
+  final DateTime? consumedAt;
 
   const PlannedMeal({
     this.localId,
@@ -23,20 +25,29 @@ class PlannedMeal {
     required this.slot,
     this.servings = 1,
     this.calories = 0,
+    this.isConsumed = false,
+    this.consumedAt,
   });
 
-  factory PlannedMeal.fromDbMap(Map<String, Object?> map) => PlannedMeal(
-    localId: map['localId'] as int?,
-    idMeal: (map['idMeal'] ?? '').toString(),
-    strMeal: (map['strMeal'] ?? '').toString(),
-    strMealThumb: (map['strMealThumb'] ?? '').toString(),
-    strCategory: map['strCategory']?.toString(),
-    strArea: map['strArea']?.toString(),
-    day: DateTime.parse((map['day'] ?? '').toString()),
-    slot: (map['slot'] ?? '').toString(),
-    servings: (map['servings'] as int?) ?? 1,
-    calories: (map['calories'] as int?) ?? 0,
-  );
+  factory PlannedMeal.fromDbMap(Map<String, Object?> map) {
+    final consumedAt = map['consumedAt'];
+    return PlannedMeal(
+      localId: map['localId'] as int?,
+      idMeal: (map['idMeal'] ?? '').toString(),
+      strMeal: (map['strMeal'] ?? '').toString(),
+      strMealThumb: (map['strMealThumb'] ?? '').toString(),
+      strCategory: map['strCategory']?.toString(),
+      strArea: map['strArea']?.toString(),
+      day: DateTime.parse((map['day'] ?? '').toString()),
+      slot: (map['slot'] ?? '').toString(),
+      servings: (map['servings'] as int?) ?? 1,
+      calories: (map['calories'] as int?) ?? 0,
+      isConsumed: map['isConsumed'] == 1 || map['isConsumed'] == true,
+      consumedAt: consumedAt is int
+          ? DateTime.fromMillisecondsSinceEpoch(consumedAt)
+          : null,
+    );
+  }
 
   factory PlannedMeal.fromMeal({
     required MealModel meal,
@@ -66,6 +77,8 @@ class PlannedMeal {
     'slot': slot,
     'servings': servings,
     'calories': calories,
+    'isConsumed': isConsumed ? 1 : 0,
+    'consumedAt': consumedAt?.millisecondsSinceEpoch,
   };
 
   String get dayKey => _dayKey(day);

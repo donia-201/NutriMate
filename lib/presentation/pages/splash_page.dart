@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/utils/app_colors.dart';
 import '../../core/utils/app_text_style.dart';
 import '../cubit/profile_cubit.dart';
 import 'auth_gate.dart';
@@ -124,8 +123,14 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark
+          ? colors.surface
+          : theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: FadeTransition(
@@ -141,8 +146,9 @@ class _SplashPageState extends State<SplashPage>
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryGreen
-                          .withValues(alpha: 0.08),
+                      color: colors.primary.withValues(
+                        alpha: isDark ? 0.16 : 0.08,
+                      ),
                       borderRadius:
                       BorderRadius.circular(40),
                     ),
@@ -157,6 +163,8 @@ class _SplashPageState extends State<SplashPage>
                             _bowlScaleAnimation,
                             child: Image.asset(
                               'assets/salad.png',
+                              color: isDark ? colors.primary : null,
+                              colorBlendMode: BlendMode.srcIn,
                               width: 90,
                               height: 90,
                               fit: BoxFit.contain,
@@ -172,6 +180,8 @@ class _SplashPageState extends State<SplashPage>
                               Alignment.bottomCenter,
                               child: Image.asset(
                                 'assets/sprout.png',
+                                color: isDark ? colors.primary : null,
+                                colorBlendMode: BlendMode.srcIn,
                                 width: 55,
                                 height: 50,
                                 fit: BoxFit.contain,
@@ -185,16 +195,20 @@ class _SplashPageState extends State<SplashPage>
 
                   const SizedBox(height: 40),
 
-                  const Text(
+                  Text(
                     'NutriMate',
-                    style: AppTextStyles.titleBold,
+                    style: AppTextStyles.titleBold.copyWith(
+                      color: colors.onSurface,
+                    ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  const Text(
+                  Text(
                     'Eat smart. Plan better.',
-                    style: AppTextStyles.subTitle,
+                    style: AppTextStyles.subTitle.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                     textAlign: TextAlign.center,
                   ),
 
@@ -204,6 +218,7 @@ class _SplashPageState extends State<SplashPage>
                     'A little nourishment. A better every day.',
                     style: AppTextStyles.subTitle.copyWith(
                       fontSize: 13,
+                      color: colors.onSurfaceVariant,
                     ),
                     textAlign: TextAlign.center,
                   ),

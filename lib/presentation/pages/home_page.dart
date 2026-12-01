@@ -120,7 +120,10 @@ class _HomeViewState extends State<_HomeView> {
     super.dispose();
   }
 
-  void _openLogMealPage() {
+  Future<void> _openLogMealPage() async {
+    if (!await requireSignedIn(context, feature: 'Logging meals')) return;
+    if (!mounted) return;
+
     final searchCubit = context.read<SearchCubit>();
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -157,7 +160,7 @@ class _HomeViewState extends State<_HomeView> {
         nutrition: result.nutrition,
         eatenAt: result.eatenAt,
       );
-      _openLogMealPage();
+      await _openLogMealPage();
       return;
     }
 

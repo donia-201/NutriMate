@@ -30,6 +30,7 @@ class PlannerCubit extends Cubit<PlannerState> {
       emit(PlannerState(selectedDay: state.selectedDay));
       loadDay(state.selectedDay);
     });
+    _database.mealLogsRevision.addListener(_onMealLogged);
   }
 
   final LocalDatabaseService _database;
@@ -44,8 +45,13 @@ class PlannerCubit extends Cubit<PlannerState> {
 
   @override
   Future<void> close() async {
+    _database.mealLogsRevision.removeListener(_onMealLogged);
     await _authSub?.cancel();
     return super.close();
+  }
+
+  void _onMealLogged() {
+    if (!isClosed) loadDay(state.selectedDay);
   }
 
   // TODO: Add a pending-sync flag when planner data is connected to a backend.

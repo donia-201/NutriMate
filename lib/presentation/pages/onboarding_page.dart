@@ -72,9 +72,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final buttonForeground = isDark ? colors.onPrimary : Colors.white;
+    final inactiveDotColor =
+        isDark ? colors.outlineVariant : AppColors.dotInactive;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark
+          ? colors.surface
+          : theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -92,6 +100,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     style: AppTextStyles.subTitle.copyWith(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -158,6 +167,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                     .copyWith(
                                   fontSize: 24,
                                   height: 1.3,
+                                  color: colors.onSurface,
                                 ),
                               ),
 
@@ -171,6 +181,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                     .copyWith(
                                   fontSize: 14,
                                   height: 1.5,
+                                  color: colors.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -207,8 +218,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         : 8,
                     decoration: BoxDecoration(
                       color: _currentIndex == index
-                          ? AppColors.primaryGreen
-                          : AppColors.dotInactive,
+                          ? colors.primary
+                          : inactiveDotColor,
                       borderRadius:
                       BorderRadius.circular(4),
                     ),
@@ -232,18 +243,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   onPressed: _onNextPressed,
                   style:
                   ElevatedButton.styleFrom(
-                    backgroundColor:
-                    AppColors.primaryGreen,
+                    backgroundColor: colors.primary,
+                    foregroundColor: buttonForeground,
                     elevation: 0,
                     shape:
                     RoundedRectangleBorder(
                       borderRadius:
                       BorderRadius.circular(16),
                     ),
-                    overlayColor:
-                    Colors.black.withValues(
-                      alpha: 0.1,
-                    ),
+                    overlayColor: buttonForeground.withValues(alpha: 0.1),
                   ),
                   child: Text(
                     _currentIndex ==
@@ -256,6 +264,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       fontSize: 16,
                       fontWeight:
                       FontWeight.w600,
+                      color: buttonForeground,
                     ),
                   ),
                 ),

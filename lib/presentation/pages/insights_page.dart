@@ -333,7 +333,7 @@ class InsightsPageState extends State<InsightsPage> {
   Widget _syncNotice() => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.primaryGreen.withValues(alpha: 0.14),
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(18),
     ),
     child: const Row(
@@ -592,7 +592,7 @@ class InsightsPageState extends State<InsightsPage> {
   Widget _disclaimer() => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.primaryGreen.withValues(alpha: 0.14),
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(16),
     ),
     child: const Row(
@@ -616,7 +616,7 @@ class InsightsPageState extends State<InsightsPage> {
           Icon(
             Icons.restaurant_outlined,
             size: 42,
-            color: AppColors.primaryGreen,
+            color: Theme.of(context).colorScheme.primary,
           ),
           SizedBox(height: 12),
           Text(
