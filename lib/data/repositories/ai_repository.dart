@@ -1,4 +1,4 @@
-import '../dataresource/ai_remote_darasource.dart';
+import '../dataresource/ai_remote_data_source.dart';
 import '../models/meal_analysis_request.dart';
 import '../models/meal_analysis_result.dart';
 import '../models/healthy_alternative.dart';
@@ -6,13 +6,9 @@ import '../models/healthy_alternative.dart';
 class AiRepository {
   final AiRemoteDataSource _dataSource;
 
-  AiRepository({
-    required this._dataSource,
-  }) ;
+  AiRepository({required this._dataSource});
 
-  Future<MealAnalysisResult> analyzeMeal(
-    MealAnalysisRequest request,
-  ) {
+  Future<MealAnalysisResult> analyzeMeal(MealAnalysisRequest request) {
     return _dataSource.analyzeMeal(request);
   }
 
@@ -23,6 +19,6 @@ class AiRepository {
   }
 
   void dispose() {
-  _dataSource.dispose();
-}
+    _dataSource.dispose();
+  }
 }

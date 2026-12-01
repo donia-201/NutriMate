@@ -102,8 +102,6 @@ class AppCard extends StatelessWidget {
 }
 
 class AppTextField extends StatefulWidget {
-  // في الـ constructor:   this.enabled = true,
-  // في TextFormField:     enabled: widget.enabled,
   final String label;
   final TextEditingController controller;
   final bool isPassword;
@@ -156,7 +154,7 @@ class _AppTextFieldState extends State<AppTextField> {
         onFieldSubmitted: widget.onFieldSubmitted,
         style: AppTheme.body.copyWith(
           color: Theme.of(context).colorScheme.onSurface,
-        ), // الشكل كله جاي من inputDecorationTheme
+        ),
         decoration: InputDecoration(
           suffixIcon: widget.isPassword
               ? IconButton(
@@ -175,7 +173,6 @@ class _AppTextFieldState extends State<AppTextField> {
   );
 }
 
-/// زرار رئيسي (أخضر) أو Outlined (Guest) حسب [outlined]
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;

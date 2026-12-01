@@ -91,7 +91,7 @@ void main() {
 
     expect(cubit.state.uid, isNull);
     expect(cubit.state.meals, isEmpty);
-    verify(() => database.getFavorites(any())).called(1); // بس بتاع 'a'
+    verify(() => database.getFavorites(any())).called(1);
     await cubit.close();
   });
 

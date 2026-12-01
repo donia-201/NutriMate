@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_mate/data/dataresource/local_database_service.dart';
+import 'package:nutri_mate/data/models/app_notification.dart';
 import 'package:nutri_mate/data/models/meal_model.dart';
 import 'package:nutri_mate/data/models/planned_meal.dart';
 import 'package:path/path.dart' as p;
@@ -36,9 +37,6 @@ void main() {
 
   tearDownAll(() => LocalDatabaseService.instance.resetForTests());
 
-  // ---------------------------------------------------------------------------
-  // Meal logs (Insights + Meal History)
-  // ---------------------------------------------------------------------------
 
   group('logMeal', () {
     test('rejects an empty uid and the guest uid', () {
@@ -198,9 +196,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // Favorites
-  // ---------------------------------------------------------------------------
 
   group('favorites', () {
     test('setFavorite adds a meal for that user only', () async {
@@ -233,9 +228,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // Planner
-  // ---------------------------------------------------------------------------
 
   group('planned meals', () {
     DateTime futureDay(int days) {
@@ -341,9 +333,6 @@ void main() {
     expect(row['isEstimated'], 1);
   });
 
-  // ---------------------------------------------------------------------------
-  // Small key/value cache (nutrition results, meal of the day)
-  // ---------------------------------------------------------------------------
 
   group('app cache', () {
     test('returns null for a key that was never saved', () async {
@@ -419,4 +408,81 @@ void main() {
     expect(migrated.single.isConsumed, isFalse);
     expect(migrated.single.consumedAt, isNull);
   });
+
+  test('persists meal reminder metadata on in-app notifications', () async {
+    final dayKey = DateTime(2026, 12, 1).toIso8601String();
+    await db.addAppNotification(
+      AppNotification(
+        uid: 'notification-user',
+        title: 'Lunch meal reminder',
+        body: 'Soup is scheduled for lunch',
+        triggeredAt: DateTime(2026, 12, 1, 13),
+        idMeal: '52772',
+        slot: 'Lunch',
+        dayKey: dayKey,
+      ),
+    );
+
+    final notification = (await db.getAppNotifications(
+      'notification-user',
+    )).single;
+
+    expect(notification.idMeal, '52772');
+    expect(notification.slot, 'Lunch');
+    expect(notification.dayKey, dayKey);
+    expect(notification.copyWith(isRead: true).idMeal, '52772');
+
+    await db.markAppNotificationRead('notification-user', notification.id!);
+
+    expect(
+      (await db.getAppNotifications('notification-user')).single.isRead,
+      isTrue,
+    );
+  });
+
+  test('loads a cached meal by its identifier', () async {
+    await db.cacheMeals([_meal('cached-meal')]);
+
+    final meal = await db.getCachedMealById('cached-meal');
+
+    expect(meal?.idMeal, 'cached-meal');
+    expect(await db.getCachedMealById('missing-meal'), isNull);
+  });
+
+  test(
+    'adds reminder metadata columns without losing old notifications',
+    () async {
+      final rawDb = await db.database;
+      await rawDb.execute('DROP TABLE app_notifications');
+      await rawDb.execute('''
+      CREATE TABLE app_notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        triggeredAt INTEGER NOT NULL,
+        isRead INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+      await rawDb.insert('app_notifications', {
+        'uid': 'legacy-notification-user',
+        'title': 'Lunch meal reminder',
+        'body': 'Legacy meal reminder',
+        'triggeredAt': DateTime(2026, 12, 1, 13).millisecondsSinceEpoch,
+        'isRead': 1,
+      });
+      await rawDb.execute('PRAGMA user_version = 8');
+      await db.resetForTests();
+
+      final notifications = await db.getAppNotifications(
+        'legacy-notification-user',
+      );
+
+      expect(notifications, hasLength(1));
+      expect(notifications.single.isRead, isTrue);
+      expect(notifications.single.idMeal, isNull);
+      expect(notifications.single.slot, isNull);
+      expect(notifications.single.dayKey, isNull);
+    },
+  );
 }

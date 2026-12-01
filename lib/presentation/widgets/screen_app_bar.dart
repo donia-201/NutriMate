@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Top bar shared by the recipe screens: back arrow, title and an optional
-/// small subtitle, aligned like the NutriAI screens.
 class ScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final String? subtitle;

@@ -1,4 +1,3 @@
-
 import 'nutrition_summary.dart';
 
 class AiRecipeModel {

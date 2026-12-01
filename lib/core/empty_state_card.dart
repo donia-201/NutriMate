@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'app_widgets.dart';
 
-/// كارت فاضي موحّد (أيقونة + عنوان + وصف + زرار اختياري).
 class EmptyStateCard extends StatelessWidget {
   final IconData icon;
   final String title;

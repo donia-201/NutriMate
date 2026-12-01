@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'ai_style.dart';
 
-/// Chat bubble that shows a message from the assistant.
 class AssistantBubble extends StatelessWidget {
   final String title;
   final String message;
@@ -26,11 +25,7 @@ class AssistantBubble extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.auto_awesome,
-                color: colors.primary,
-                size: 19,
-              ),
+              Icon(Icons.auto_awesome, color: colors.primary, size: 19),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -59,7 +54,6 @@ class AssistantBubble extends StatelessWidget {
   }
 }
 
-/// Full width bubble that shows what the user typed.
 class UserBubble extends StatelessWidget {
   final String text;
   final String time;
@@ -103,7 +97,6 @@ class UserBubble extends StatelessWidget {
   }
 }
 
-/// Small notice shown above AI results.
 class AiNoticeBanner extends StatelessWidget {
   final String message;
   final IconData icon;
@@ -112,7 +105,7 @@ class AiNoticeBanner extends StatelessWidget {
     super.key,
     this.message =
         'AI result · Nutrition estimates, not medical advice. '
-            'No allergy safety guarantees.',
+        'No allergy safety guarantees.',
     this.icon = Icons.auto_awesome_outlined,
   });
 

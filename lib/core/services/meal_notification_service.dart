@@ -12,7 +12,11 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../data/dataresource/local_database_service.dart';
 import '../../data/models/app_notification.dart';
+import '../../data/models/meal_model.dart';
 import '../../data/models/planned_meal.dart';
+import 'meal_reminder_payload.dart';
+
+typedef MealNotificationTapHandler = Future<void> Function(MealModel meal);
 
 class MealNotificationService with WidgetsBindingObserver {
   MealNotificationService._();
@@ -26,6 +30,8 @@ class MealNotificationService with WidgetsBindingObserver {
   bool _enabled = true;
   int _syncGeneration = 0;
   Map<String, TimeOfDay> _slotTimes = {...defaultSlotTimes};
+  MealNotificationTapHandler? _tapHandler;
+  final Map<String, DateTime> _recentTapResponses = {};
 
   static const channelId = 'nutrimate_meal_reminders';
   static const channelName = 'Meal reminders';
@@ -39,6 +45,10 @@ class MealNotificationService with WidgetsBindingObserver {
   bool get isEnabled => _enabled;
 
   String get _currentUid => FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+
+  void setNotificationTapHandler(MealNotificationTapHandler handler) {
+    _tapHandler = handler;
+  }
 
   Future<bool> initialize({
     required bool enabled,
@@ -97,11 +107,11 @@ class MealNotificationService with WidgetsBindingObserver {
       _initialized = true;
       WidgetsBinding.instance.addObserver(this);
 
-      final launchDetails =
-          await _notifications.getNotificationAppLaunchDetails();
+      final launchDetails = await _notifications
+          .getNotificationAppLaunchDetails();
       if (launchDetails?.didNotificationLaunchApp == true &&
           launchDetails?.notificationResponse != null) {
-        await _recordResponse(launchDetails!.notificationResponse!);
+        _handleNotificationResponse(launchDetails!.notificationResponse!);
       }
 
       if (_enabled) {
@@ -120,57 +130,117 @@ class MealNotificationService with WidgetsBindingObserver {
   }
 
   void _handleNotificationResponse(NotificationResponse response) {
-    unawaited(_recordResponse(response));
+    if (_isDuplicateTapResponse(response)) return;
+    unawaited(_processNotificationResponse(response));
   }
 
-  Future<void> _recordResponse(NotificationResponse response) async {
-    final payload = response.payload?.trim() ?? '';
+  bool _isDuplicateTapResponse(NotificationResponse response) {
+    final now = DateTime.now();
+    _recentTapResponses.removeWhere(
+      (_, handledAt) => now.difference(handledAt) > const Duration(seconds: 3),
+    );
+    final key = '${response.id}|${response.actionId}|${response.payload}';
+    if (_recentTapResponses.containsKey(key)) return true;
+    _recentTapResponses[key] = now;
+    return false;
+  }
+
+  Future<void> _processNotificationResponse(
+    NotificationResponse response,
+  ) async {
+    try {
+      final reminder = MealReminderPayload.parse(response.payload);
+      final uid = _currentUid;
+      PlannedMeal? plannedMeal;
+      if (reminder != null) {
+        try {
+          plannedMeal = await _database.getPlannedMeal(
+            uid,
+            reminder.day,
+            reminder.slot,
+          );
+        } catch (error, stackTrace) {
+          debugPrint('Could not load planned meal for reminder tap: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        }
+      }
+
+      await _recordResponse(
+        uid: uid,
+        reminder: reminder,
+        plannedMeal: plannedMeal,
+      );
+
+      final idMeal = reminder?.idMeal ?? plannedMeal?.idMeal;
+      if (reminder == null || idMeal == null || idMeal.isEmpty) return;
+
+      final plannedForMeal = plannedMeal?.idMeal == idMeal ? plannedMeal : null;
+      final meal = MealModel(
+        idMeal: idMeal,
+        strMeal: plannedForMeal?.strMeal ?? 'Meal reminder',
+        strCategory: plannedForMeal?.strCategory,
+        strArea: plannedForMeal?.strArea,
+        strMealThumb: plannedForMeal?.strMealThumb ?? '',
+      );
+      final tapHandler = _tapHandler;
+      if (tapHandler == null) {
+        debugPrint('No navigation handler registered for meal reminder taps.');
+        return;
+      }
+      await tapHandler(meal);
+    } catch (error, stackTrace) {
+      debugPrint('Could not handle tapped meal reminder: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _recordResponse({
+    required String uid,
+    required MealReminderPayload? reminder,
+    required PlannedMeal? plannedMeal,
+  }) async {
     String title = 'Meal reminder';
     String body = 'Time for your scheduled meal';
     DateTime triggeredAt = DateTime.now();
 
-    final parts = payload.split(':');
-    if (parts.length >= 3 && parts[0] == 'meal') {
-      final slot = parts[1];
-      final dayKey = parts.sublist(2).join(':');
+    if (reminder != null) {
+      final slot = reminder.slot;
       title = '$slot meal reminder';
       body = 'Time for your ${slot.toLowerCase()} reminder';
 
-      try {
-        final parsedDay = DateTime.tryParse(dayKey);
-        if (parsedDay != null) {
-          final slotTime = _slotTimes[slot];
-          if (slotTime != null) {
-            triggeredAt = DateTime(
-              parsedDay.year,
-              parsedDay.month,
-              parsedDay.day,
-              slotTime.hour,
-              slotTime.minute,
-            );
-          }
-          final planned = await _database.getPlannedMeal(
-            _currentUid,
-            parsedDay,
-            slot,
-          );
-          if (planned != null) {
-            body = '${planned.strMeal} is scheduled for ${slot.toLowerCase()}';
-          }
-        }
-      } catch (_) {
-        // Keep fallback values if lookup fails.
+      final slotTime = _slotTimes[slot];
+      if (slotTime != null) {
+        triggeredAt = DateTime(
+          reminder.day.year,
+          reminder.day.month,
+          reminder.day.day,
+          slotTime.hour,
+          slotTime.minute,
+        );
+      }
+      if (plannedMeal != null &&
+          (reminder.idMeal == null || plannedMeal.idMeal == reminder.idMeal)) {
+        body = '${plannedMeal.strMeal} is scheduled for ${slot.toLowerCase()}';
       }
     }
 
     try {
       await _database.addAppNotification(
         AppNotification(
-          uid: _currentUid,
+          uid: uid,
           title: title,
           body: body,
           triggeredAt: triggeredAt,
           isRead: false,
+          idMeal: reminder?.idMeal ?? plannedMeal?.idMeal,
+          slot: reminder?.slot,
+          dayKey: reminder == null
+              ? null
+              : DateTime(
+                  reminder.day.year,
+                  reminder.day.month,
+                  reminder.day.day,
+                ).toIso8601String(),
         ),
       );
     } catch (error, stackTrace) {
@@ -281,7 +351,7 @@ class MealNotificationService with WidgetsBindingObserver {
     try {
       await _notifications.cancelAll();
     } catch (_) {
-      // Notification access can be unavailable while the OS restricts alarms.
+      // Cancellation can fail while the OS restricts notification access.
     }
   }
 
@@ -346,28 +416,11 @@ class MealNotificationService with WidgetsBindingObserver {
       );
 
       final title = '${meal.slot} meal reminder';
-      final body = '${meal.strMeal} is scheduled for ${meal.slot.toLowerCase()}';
+      final body =
+          '${meal.strMeal} is scheduled for ${meal.slot.toLowerCase()}';
 
-      // Only save to the in-app list once the popup time has passed.
-      if (!scheduled.isAfter(now)) {
-        try {
-          await _database.addAppNotification(
-            AppNotification(
-              uid: uid,
-              title: title,
-              body: body,
-              triggeredAt: scheduled.toLocal(),
-              isRead: false,
-            ),
-          );
-        } catch (error, stackTrace) {
-          debugPrint('Could not persist triggered ${meal.slot} reminder: $error');
-          debugPrintStack(stackTrace: stackTrace);
-        }
-        continue;
-      }
+      if (!scheduled.isAfter(tz.TZDateTime.now(tz.local))) continue;
 
-      // Future reminder: schedule the OS popup only (do not save to DB yet).
       final id = _notificationId(day, meal.slot);
       try {
         await _scheduleMealReminder(
@@ -426,6 +479,11 @@ class MealNotificationService with WidgetsBindingObserver {
     required tz.TZDateTime scheduled,
     required AndroidScheduleMode mode,
   }) async {
+    final payload = MealReminderPayload(
+      slot: meal.slot,
+      day: meal.day,
+      idMeal: meal.idMeal,
+    ).toPayload();
     try {
       await _notifications.zonedSchedule(
         id: id,
@@ -434,7 +492,7 @@ class MealNotificationService with WidgetsBindingObserver {
         scheduledDate: scheduled,
         notificationDetails: _reminderDetails,
         androidScheduleMode: mode,
-        payload: 'meal:${meal.slot}:${meal.dayKey}',
+        payload: payload,
       );
     } on PlatformException catch (error, stackTrace) {
       if (mode != AndroidScheduleMode.exactAllowWhileIdle) rethrow;
@@ -447,7 +505,7 @@ class MealNotificationService with WidgetsBindingObserver {
         scheduledDate: scheduled,
         notificationDetails: _reminderDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: 'meal:${meal.slot}:${meal.dayKey}',
+        payload: payload,
       );
     }
   }

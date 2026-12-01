@@ -43,10 +43,7 @@ class _FilteredMealsPageState extends State<FilteredMealsPage> {
     final result = await Navigator.push<Object?>(
       context,
       MaterialPageRoute<Object?>(
-        builder: (_) => MealDetailsPage(
-          meal: meal,
-          logSession: session,
-        ),
+        builder: (_) => MealDetailsPage(meal: meal, logSession: session),
       ),
     );
     if (!mounted) return;

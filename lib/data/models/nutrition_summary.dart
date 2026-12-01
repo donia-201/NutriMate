@@ -1,4 +1,3 @@
-
 class NutritionSummary {
   final double? calories;
   final double? protein;
@@ -41,17 +40,14 @@ class NutritionSummary {
     return NutritionSummary(
       calories: parseNumber(json['calories']),
       protein: parseNumber(json['protein']),
-      carbohydrates: parseNumber(
-        json['carbohydrates'] ?? json['carbs'],
-      ),
+      carbohydrates: parseNumber(json['carbohydrates'] ?? json['carbs']),
       fat: parseNumber(json['fat']),
       fiber: parseNumber(json['fiber']),
       isComplete: json['isComplete'] == true,
       isEstimated: json['isEstimated'] == true,
       scope: json['scope']?.toString(),
       missingNutrients: parseStringList(json['missingNutrients']),
-      unresolvedIngredients:
-          parseStringList(json['unresolvedIngredients']),
+      unresolvedIngredients: parseStringList(json['unresolvedIngredients']),
       disclaimer: json['disclaimer']?.toString(),
     );
   }

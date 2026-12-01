@@ -30,6 +30,45 @@ void _stubMealLogsRevision(
 }
 
 void main() {
+  test('planner clamps past day navigation to today', () async {
+    registerFallbackValue(DateTime(2026));
+
+    final auth = _MockFirebaseAuth();
+    when(() => auth.currentUser).thenReturn(null);
+    when(() => auth.authStateChanges()).thenAnswer((_) => const Stream.empty());
+
+    final database = _MockLocalDatabaseService();
+    _stubMealLogsRevision(database, ValueNotifier(0));
+    when(
+      () => database.getPlannedMealsBetween(any(), any(), any()),
+    ).thenAnswer((_) async => []);
+    final notifications = _MockMealNotificationService();
+    when(() => notifications.syncScheduledMeals()).thenAnswer((_) async {});
+
+    final cubit = PlannerCubit(
+      databaseService: database,
+      auth: auth,
+      notificationService: notifications,
+    );
+    final today = PlannerCubit.dateOnly(DateTime.now());
+
+    await cubit.loadDay(today.subtract(const Duration(days: 1)));
+
+    expect(cubit.state.selectedDay, today);
+    final weekStart = today.subtract(
+      Duration(days: today.weekday - DateTime.monday),
+    );
+    verify(
+      () => database.getPlannedMealsBetween(
+        'guest',
+        weekStart,
+        weekStart.add(const Duration(days: 6)),
+      ),
+    ).called(1);
+
+    await cubit.close();
+  });
+
   test('planner loads an empty local day and supports retry', () async {
     registerFallbackValue(DateTime(2026));
 

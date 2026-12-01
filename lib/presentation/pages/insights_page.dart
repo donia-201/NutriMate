@@ -16,8 +16,6 @@ class InsightsPage extends StatefulWidget {
 
   final bool embedded;
 
-  /// Called by the back arrow. As a tab there is nothing to pop, so the
-  /// home shell passes an action that returns to the Home tab.
   final VoidCallback? onBack;
 
   const InsightsPage({
@@ -85,11 +83,11 @@ class InsightsPageState extends State<InsightsPage> {
     _database.mealLogsRevision.addListener(_onMealLogsChanged);
     _loadLogs();
   }
-  // A meal was logged somewhere in the app: reload quietly, no spinner.
+
   void _onMealLogsChanged() {
+    // Refresh totals without showing a loading state for local log changes.
     if (mounted) _loadLogs(silent: true);
   }
-
 
   @override
   void dispose() {

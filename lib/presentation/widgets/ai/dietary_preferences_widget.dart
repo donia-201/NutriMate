@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 class DietaryPreferencesWidget extends StatelessWidget {
   final Set<String> selectedPreferences;
   final ValueChanged<Set<String>> onChanged;
@@ -39,8 +38,7 @@ class DietaryPreferencesWidget extends StatelessWidget {
       spacing: 8,
       runSpacing: 10,
       children: preferences.map((preference) {
-        final isSelected =
-            selectedPreferences.contains(preference);
+        final isSelected = selectedPreferences.contains(preference);
 
         return FilterChip(
           label: Text(preference),
@@ -48,8 +46,9 @@ class DietaryPreferencesWidget extends StatelessWidget {
           onSelected: (_) => _togglePreference(preference),
           showCheckmark: false,
           backgroundColor: Theme.of(context).colorScheme.surface,
-          selectedColor:
-              Theme.of(context).colorScheme.primary.withValues(alpha: 0.18),
+          selectedColor: Theme.of(
+            context,
+          ).colorScheme.primary.withValues(alpha: 0.18),
           side: BorderSide(
             color: isSelected
                 ? Theme.of(context).colorScheme.primary
@@ -58,9 +57,7 @@ class DietaryPreferencesWidget extends StatelessWidget {
           labelStyle: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
             fontSize: 12,
-            fontWeight: isSelected
-                ? FontWeight.w600
-                : FontWeight.w400,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),

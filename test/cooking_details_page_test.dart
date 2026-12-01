@@ -69,7 +69,6 @@ void main() {
 
     expect(find.textContaining('1  Chop the onions'), findsOneWidget);
     expect(find.textContaining('2  Fry the onions'), findsOneWidget);
-    // Full text is hidden until the step is opened.
     expect(find.text('Chop the onions finely and set them aside.'), findsNothing);
 
     await tester.tap(find.textContaining('1  Chop the onions'));

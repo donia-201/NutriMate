@@ -10,9 +10,7 @@ import '../models/meal_analysis_result.dart';
 import '../models/meal_model.dart';
 import 'meal_api_services.dart';
 
-/// Calls the application's AI backend. TheMealDB remains the source of truth
-/// for recipe identity and display details; AI-generated recipe details are
-/// never rendered unless their TheMealDB ID can be verified.
+/// Resolves AI suggestions to TheMealDB records before returning them.
 class AiRemoteDataSource {
   AiRemoteDataSource({
     required this._aiDioClient,
@@ -66,7 +64,7 @@ class AiRemoteDataSource {
         );
       }
 
-      return _resolveVerifiedAlternatives(rawAlternatives);
+      return await _resolveVerifiedAlternatives(rawAlternatives);
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     } on ApiException {
@@ -130,7 +128,7 @@ class AiRemoteDataSource {
         if (!seenIds.add(id)) continue;
         candidates.add(alternative);
       } catch (_) {
-        // Ignore malformed suggestions; never render unverified AI data.
+        // Skip malformed suggestions; only verified recipes are returned.
       }
     }
 

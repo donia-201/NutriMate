@@ -24,11 +24,8 @@ class LocalDatabaseService {
 
   static final LocalDatabaseService instance = LocalDatabaseService._();
 
-  /// Increases every time a meal is logged, so screens that show nutrition
-  /// totals (like Insights) can reload by themselves.
   final ValueNotifier<int> mealLogsRevision = ValueNotifier<int>(0);
 
-  /// Increases every time an in-app notification is added or updated.
   final ValueNotifier<int> notificationsRevision = ValueNotifier<int>(0);
 
   Database? _db;
@@ -60,7 +57,7 @@ class LocalDatabaseService {
 
     return openDatabase(
       p.join(path, 'nutrimate_home.db'),
-      version: 8,
+      version: 9,
 
       onCreate: (db, version) async {
         await db.execute('''
@@ -110,6 +107,9 @@ class LocalDatabaseService {
         }
         if (oldVersion < 8) {
           await _ensurePlannedMealConsumptionColumns(db);
+        }
+        if (oldVersion < 9) {
+          await _ensureAppNotificationMealColumns(db);
         }
       },
     );
@@ -458,6 +458,25 @@ class LocalDatabaseService {
     }
   }
 
+  Future<MealModel?> getCachedMealById(String idMeal) async {
+    try {
+      final rows = await (await database).query(
+        'meals',
+        where: 'idMeal = ?',
+        whereArgs: [idMeal],
+        limit: 1,
+      );
+      return rows.isEmpty ? null : MealModel.fromDbMap(rows.first);
+    } on LocalDatabaseException {
+      rethrow;
+    } catch (_) {
+      throw const LocalDatabaseException(
+        type: LocalDatabaseErrorType.read,
+        message: 'Could not read the cached meal.',
+      );
+    }
+  }
+
   Future<PlannedMeal?> getPlannedMeal(
     String uid,
     DateTime day,
@@ -620,7 +639,10 @@ class LocalDatabaseService {
         title TEXT NOT NULL,
         body TEXT NOT NULL,
         triggeredAt INTEGER NOT NULL,
-        isRead INTEGER NOT NULL DEFAULT 0
+        isRead INTEGER NOT NULL DEFAULT 0,
+        idMeal TEXT,
+        slot TEXT,
+        dayKey TEXT
       )
     ''');
     await db.execute(
@@ -629,17 +651,40 @@ class LocalDatabaseService {
     );
   }
 
+  Future<void> _ensureAppNotificationMealColumns(Database db) async {
+    await _createAppNotificationsTable(db);
+    final columns = await db.rawQuery('PRAGMA table_info(app_notifications)');
+    final columnNames = columns
+        .map((column) => column['name'])
+        .whereType<String>()
+        .toSet();
+    if (!columnNames.contains('idMeal')) {
+      await db.execute('ALTER TABLE app_notifications ADD COLUMN idMeal TEXT');
+    }
+    if (!columnNames.contains('slot')) {
+      await db.execute('ALTER TABLE app_notifications ADD COLUMN slot TEXT');
+    }
+    if (!columnNames.contains('dayKey')) {
+      await db.execute('ALTER TABLE app_notifications ADD COLUMN dayKey TEXT');
+    }
+  }
+
   Future<void> addAppNotification(AppNotification notification) async {
     final db = await database;
     final existing = await db.query(
       'app_notifications',
       columns: ['id'],
-      where: 'uid = ? AND title = ? AND body = ? AND triggeredAt = ?',
+      where:
+          'uid = ? AND title = ? AND body = ? AND triggeredAt = ? '
+          'AND idMeal IS ? AND slot IS ? AND dayKey IS ?',
       whereArgs: [
         notification.uid,
         notification.title,
         notification.body,
         notification.triggeredAt.millisecondsSinceEpoch,
+        notification.idMeal,
+        notification.slot,
+        notification.dayKey,
       ],
       limit: 1,
     );
@@ -678,9 +723,6 @@ class LocalDatabaseService {
     notificationsRevision.value++;
   }
 
-  // ---------------------------------------------------------------------------
-  // Small key/value cache (nutrition results, meal of the day).
-  // ---------------------------------------------------------------------------
 
   Future<void> _createAppCacheTable(Database db) async {
     await db.execute('''

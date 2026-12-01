@@ -28,7 +28,7 @@ import './search_page.dart';
 import 'meal_details_page.dart';
 import '../../core/network/ai_api_config.dart';
 import '../../core/network/dio_client.dart';
-import '../../data/dataresource/ai_remote_darasource.dart';
+import '../../data/dataresource/ai_remote_data_source.dart';
 import '../../data/repositories/ai_repository.dart';
 import '../cubit/ai_chat_cubit.dart';
 import 'ai_assistant_page.dart';
@@ -77,7 +77,7 @@ class _HomeViewState extends State<_HomeView> {
     BottomNavBar.requestedTab.addListener(_onTabRequested);
   }
 
-  /// A screen above Home asked for another bottom-nav tab.
+  /// Applies tab changes requested by screens pushed above the Home shell.
   void _onTabRequested() {
     final index = BottomNavBar.requestedTab.value;
     if (index == null) return;
@@ -145,15 +145,12 @@ class _HomeViewState extends State<_HomeView> {
   Future<void> _openMealDetails(MealModel meal, HomeCubit cubit) async {
     final result = await Navigator.of(context).push<Object?>(
       MaterialPageRoute(
-        builder: (_) => MealDetailsPage(
-          meal: meal,
-          logSession: _mealLogSession,
-        ),
+        builder: (_) =>
+            MealDetailsPage(meal: meal, logSession: _mealLogSession),
       ),
     );
     if (!mounted) return;
 
-    // دوست Log as eaten: ضيفي الميل للجلسة وافتحي صفحة What did you eat
     if (result is StagedMealEntry) {
       _mealLogSession.stageMeal(
         result.meal,
@@ -321,9 +318,6 @@ class _HomeViewState extends State<_HomeView> {
           body: IndexedStack(
             index: _currentBottomNavIndex,
             children: [
-              // =========================
-              // 0 - HOME
-              // =========================
               SafeArea(
                 bottom: false,
                 child: SingleChildScrollView(
@@ -649,14 +643,8 @@ class _HomeViewState extends State<_HomeView> {
                 ),
               ),
 
-              // =========================
-              // 1 - FAVORITES
-              // =========================
               const FavoritesScreen(embedded: true),
 
-              // =========================
-              // 2 - NUTRIAI
-              // =========================
               BlocProvider(
                 create: (_) {
                   final aiDioClient = DioClient(
@@ -681,9 +669,6 @@ class _HomeViewState extends State<_HomeView> {
                 ),
               ),
 
-              // =========================
-              // 3 - PLANNER
-              // =========================
               PlannerPage(
                 cubit: context.read<PlannerCubit>(),
                 embedded: true,
@@ -697,9 +682,6 @@ class _HomeViewState extends State<_HomeView> {
                 },
               ),
 
-              // =========================
-              // 4 - Insights
-              // =========================
               InsightsPage(
                 embedded: true,
                 onBack: () => setState(() => _currentBottomNavIndex = 0),

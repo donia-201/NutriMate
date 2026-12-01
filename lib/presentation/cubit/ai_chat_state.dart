@@ -1,18 +1,9 @@
 import '../../data/models/healthy_alternative.dart';
 import '../../data/models/meal_analysis_result.dart';
 
-enum AiChatStatus {
-  initial,
-  loading,
-  success,
-  failure,
-}
+enum AiChatStatus { initial, loading, success, failure }
 
-enum AiChatOperation {
-  none,
-  mealAnalysis,
-  healthyAlternatives,
-}
+enum AiChatOperation { none, mealAnalysis, healthyAlternatives }
 
 class AiChatState {
   final AiChatStatus status;
@@ -42,12 +33,11 @@ class AiChatState {
     return AiChatState(
       status: status ?? this.status,
       operation: operation ?? this.operation,
-      analysisResult:
-          clearAnalysis ? null : analysisResult ?? this.analysisResult,
-      alternatives:
-          clearAlternatives ? [] : alternatives ?? this.alternatives,
-      errorMessage:
-          clearError ? null : errorMessage ?? this.errorMessage,
+      analysisResult: clearAnalysis
+          ? null
+          : analysisResult ?? this.analysisResult,
+      alternatives: clearAlternatives ? [] : alternatives ?? this.alternatives,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 

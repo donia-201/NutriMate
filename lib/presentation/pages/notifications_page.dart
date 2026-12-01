@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../core/app_widgets.dart';
 import '../cubit/notifications_cubit.dart';
 import '../cubit/notifications_state.dart';
+import 'meal_details_page.dart';
 
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
@@ -74,11 +75,32 @@ class NotificationsPage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                       child: ListTile(
                         tileColor: Theme.of(context).colorScheme.surface,
-                        onTap: notification.isRead
-                            ? null
-                            : () => context.read<NotificationsCubit>().markRead(
-                                notification,
+                        onTap: () async {
+                          final cubit = context.read<NotificationsCubit>();
+                          await cubit.markRead(notification);
+                          if (!context.mounted) return;
+
+                          final meal = await cubit.loadMealForNotification(
+                            notification,
+                          );
+                          if (!context.mounted) return;
+                          if (meal == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Meal details are no longer available.',
+                                ),
                               ),
+                            );
+                            return;
+                          }
+
+                          await Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MealDetailsPage(meal: meal),
+                            ),
+                          );
+                        },
                         leading: CircleAvatar(
                           backgroundColor: notification.isRead
                               ? Theme.of(

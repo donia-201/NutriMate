@@ -74,7 +74,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     'Dinner': dinnerReminderTimeKey,
   };
 
-  // For the SharedPreferences allowList.
   static const keys = {
     _dietKey,
     _calorieKey,
@@ -102,18 +101,17 @@ class ProfileCubit extends Cubit<ProfileState> {
   StreamSubscription<User?>? _userSub;
 
   ProfileCubit(
-      SharedPreferencesWithCache prefs, {
-        FirebaseAuth? auth,
-        MealNotificationService? notificationService,
-      }) : this._(
-    prefs,
-    auth ?? FirebaseAuth.instance,
-    notificationService ?? MealNotificationService.instance,
-  );
+    SharedPreferencesWithCache prefs, {
+    FirebaseAuth? auth,
+    MealNotificationService? notificationService,
+  }) : this._(
+         prefs,
+         auth ?? FirebaseAuth.instance,
+         notificationService ?? MealNotificationService.instance,
+       );
 
   ProfileCubit._(this._prefs, this._auth, this._notifications)
-      : super(_load(_prefs, _auth)) {
-    // Keeps name/email in sync on sign-in, sign-out and profile updates.
+    : super(_load(_prefs, _auth)) {
     _userSub = _auth.userChanges().listen((user) {
       if (isClosed) return;
       final photo = _photoFor(_prefs, user?.uid);
@@ -128,7 +126,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     });
   }
 
-  // Display name -> email prefix -> Guest.
   static String nameFor(User? user) {
     final displayName = user?.displayName?.trim();
 
@@ -146,9 +143,9 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   static ProfileState _load(
-      SharedPreferencesWithCache prefs,
-      FirebaseAuth auth,
-      ) {
+    SharedPreferencesWithCache prefs,
+    FirebaseAuth auth,
+  ) {
     final user = auth.currentUser;
     final savedDiet = prefs.getString(_dietKey);
 
@@ -158,7 +155,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       dietary: dietOptions.contains(savedDiet) ? savedDiet! : 'None',
       calorieGoal: prefs.getInt(_calorieKey) ?? 2000,
       themeMode:
-      ThemeMode.values.asNameMap()[prefs.getString(_themeKey)] ??
+          ThemeMode.values.asNameMap()[prefs.getString(_themeKey)] ??
           ThemeMode.system,
       notificationsEnabled: prefs.getBool(notificationsKey) ?? true,
       reminderTimes: reminderTimesFromPrefs(prefs),
@@ -166,19 +163,17 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
   }
 
-  // Reads the uid -> photo path map stored as JSON.
   static Map<String, String> _readPhotos(SharedPreferencesWithCache prefs) {
     final raw = prefs.getString(_photoKey);
     if (raw == null) return {};
     try {
       return (jsonDecode(raw) as Map<String, dynamic>).cast<String, String>();
     } catch (_) {
+      // Treat malformed saved photo data as an empty cache.
       return {};
     }
   }
 
-  // Returns the saved photo path only if the file still exists.
-  // صورة اليوزر ده بس، ولو الملف اتمسح بترجع null
   static String? _photoFor(SharedPreferencesWithCache prefs, String? uid) {
     if (uid == null) return null;
     final path = _readPhotos(prefs)[uid];
@@ -186,8 +181,8 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   static Map<String, TimeOfDay> reminderTimesFromPrefs(
-      SharedPreferencesWithCache prefs,
-      ) => Map.unmodifiable({
+    SharedPreferencesWithCache prefs,
+  ) => Map.unmodifiable({
     for (final slot in reminderSlots)
       slot: _timeFromMinutes(
         prefs.getInt(_reminderTimeKeys[slot]!),
@@ -200,18 +195,15 @@ class ProfileCubit extends Cubit<ProfileState> {
     return TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
   }
 
-  // Only accounts that sign in with email + password have a password to change.
-  // Google and anonymous users don't.
+  /// Only password-provider accounts can change a password.
   bool get canChangePassword =>
       _auth.currentUser?.providerData.any(
-            (info) => info.providerId == 'password',
+        (info) => info.providerId == 'password',
       ) ??
-          false;
+      false;
 
-  // Checks whether the user has already seen onboarding.
   bool get onboardingSeen => _prefs.getBool(_onboardedKey) ?? false;
 
-  // Marks onboarding as completed.
   Future<void> markOnboardingSeen() => _prefs.setBool(_onboardedKey, true);
 
   Future<void> save({
@@ -241,12 +233,10 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
   }
 
-  // Copies the picked image into the app folder and remembers its path.
   Future<void> setPhoto(File picked) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
 
-    // Same file as the current photo: nothing to do.
     if (picked.path == state.photoPath) return;
 
     final dir = await getApplicationDocumentsDirectory();
@@ -256,12 +246,13 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
     final saved = await picked.copy(target);
 
-    // Delete the previous photo so old copies don't pile up.
     final old = state.photoPath;
     if (old != null && old != saved.path) {
       try {
         await File(old).delete();
-      } catch (_) {}
+      } catch (_) {
+        // Photo cleanup is best-effort after the replacement has been saved.
+      }
     }
 
     final photos = _readPhotos(_prefs)..[uid] = saved.path;
@@ -320,7 +311,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     return user;
   }
 
-  // Required by Firebase before sensitive operations like changing a password.
   Future<void> reauthenticate(String password) async {
     final user = _emailUser();
 
@@ -333,6 +323,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     required String currentPassword,
     required String newPassword,
   }) async {
+    // Firebase requires recent credentials before changing a password.
     await reauthenticate(currentPassword);
     await _emailUser().updatePassword(newPassword);
   }

@@ -5,6 +5,9 @@ class AppNotification {
   final String body;
   final DateTime triggeredAt;
   final bool isRead;
+  final String? idMeal;
+  final String? slot;
+  final String? dayKey;
 
   const AppNotification({
     this.id,
@@ -13,6 +16,9 @@ class AppNotification {
     required this.body,
     required this.triggeredAt,
     this.isRead = false,
+    this.idMeal,
+    this.slot,
+    this.dayKey,
   });
 
   Map<String, Object?> toDbMap() => {
@@ -21,6 +27,9 @@ class AppNotification {
     'body': body,
     'triggeredAt': triggeredAt.millisecondsSinceEpoch,
     'isRead': isRead ? 1 : 0,
+    'idMeal': idMeal,
+    'slot': slot,
+    'dayKey': dayKey,
   };
 
   factory AppNotification.fromDbMap(Map<String, Object?> map) {
@@ -33,6 +42,9 @@ class AppNotification {
         (map['triggeredAt'] as int?) ?? 0,
       ),
       isRead: ((map['isRead'] as int?) ?? 0) == 1,
+      idMeal: map['idMeal']?.toString(),
+      slot: map['slot']?.toString(),
+      dayKey: map['dayKey']?.toString(),
     );
   }
 
@@ -43,5 +55,8 @@ class AppNotification {
     body: body,
     triggeredAt: triggeredAt,
     isRead: isRead ?? this.isRead,
+    idMeal: idMeal,
+    slot: slot,
+    dayKey: dayKey,
   );
 }

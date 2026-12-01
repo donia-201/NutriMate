@@ -42,7 +42,6 @@ Widget _recipeThumb(BuildContext context, String? url, {required double size}) {
   );
 }
 
-/// One healthier recipe suggestion with save and view actions.
 class AlternativeRecipeCard extends StatelessWidget {
   final HealthyAlternative alternative;
   final bool isSaved;
@@ -68,7 +67,10 @@ class AlternativeRecipeCard extends StatelessWidget {
     const buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(AiStyle.innerRadius)),
     );
-    const buttonTextStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+    const buttonTextStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -186,7 +188,10 @@ class AlternativeRecipeCard extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     shape: buttonShape,
                   ),
-                  child: Text(isSaved ? 'Saved' : 'Save', style: buttonTextStyle),
+                  child: Text(
+                    isSaved ? 'Saved' : 'Save',
+                    style: buttonTextStyle,
+                  ),
                 ),
               ),
             ],

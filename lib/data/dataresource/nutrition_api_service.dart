@@ -10,15 +10,15 @@ class NutritionApiService {
   );
 
   NutritionApiService({DioClient? client})
-      : _client = client ??
-            DioClient(
-              baseUrl: _baseUrl.trim().isEmpty
-                  ? 'https://invalid.invalid/'
-                  : _baseUrl,
-            ),
-        _ownsClient = client == null,
-        _isConfigured =
-            client != null || _baseUrl.trim().isNotEmpty;
+    : _client =
+          client ??
+          DioClient(
+            baseUrl: _baseUrl.trim().isEmpty
+                ? 'https://invalid.invalid/'
+                : _baseUrl,
+          ),
+      _ownsClient = client == null,
+      _isConfigured = client != null || _baseUrl.trim().isNotEmpty;
 
   final DioClient _client;
   final bool _ownsClient;
@@ -44,9 +44,7 @@ class NutritionApiService {
     try {
       final response = await _client.post<dynamic>(
         'nutrition/recipe',
-        data: {
-          'ingredients': ingredients,
-        },
+        data: {'ingredients': ingredients},
       );
 
       if (response.data is! Map) {
@@ -67,8 +65,7 @@ class NutritionApiService {
     }
   }
 
-  /// Fire-and-forget request that only wakes the server. Any answer
-  /// (even 404) is fine; errors are ignored.
+  /// Best-effort ping to wake the backend; the response status is irrelevant.
   Future<void> warmUp() async {
     if (!_isConfigured) return;
     try {

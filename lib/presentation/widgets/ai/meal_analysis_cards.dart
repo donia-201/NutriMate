@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../data/models/nutrition_summary.dart';
 import 'ai_style.dart';
 
-/// Calories, macros and the macro split bar.
 class NutritionCard extends StatelessWidget {
   final NutritionSummary nutrition;
 
@@ -37,17 +36,13 @@ class NutritionCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 10.5,
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 10.5, color: colors.onSurfaceVariant),
           ),
         ],
       ),
     );
   }
 
-  /// Three separate rounded bars, sized by grams of protein, carbs and fat.
   Widget _macroBar(BuildContext context) {
     final segments = <(double, Color)>[
       (nutrition.protein ?? 0, AiStyle.sage(context)),
@@ -122,7 +117,11 @@ class NutritionCard extends StatelessWidget {
             Row(
               children: [
                 _stat(context, _number(nutrition.calories), 'kcal'),
-                _stat(context, _number(nutrition.protein, unit: 'g'), 'Protein'),
+                _stat(
+                  context,
+                  _number(nutrition.protein, unit: 'g'),
+                  'Protein',
+                ),
                 _stat(
                   context,
                   _number(nutrition.carbohydrates, unit: 'g'),
@@ -140,10 +139,7 @@ class NutritionCard extends StatelessWidget {
           ] else
             Text(
               'Nutrition values are not available for this meal.',
-              style: TextStyle(
-                fontSize: 13,
-                color: colors.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
             ),
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -160,8 +156,6 @@ class NutritionCard extends StatelessWidget {
   }
 }
 
-/// Health score circle (0-100) with a short assessment.
-/// The API sends the balance score from 0 to 10.
 class HealthScoreCard extends StatelessWidget {
   final double? balanceScore;
   final String assessment;
@@ -246,7 +240,9 @@ class HealthScoreCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     hasScore
-                        ? (text.isEmpty ? 'Health score' : 'Health score · $text')
+                        ? (text.isEmpty
+                              ? 'Health score'
+                              : 'Health score · $text')
                         : text,
                     style: TextStyle(
                       fontSize: 11.5,
@@ -264,7 +260,6 @@ class HealthScoreCard extends StatelessWidget {
   }
 }
 
-/// Practical tips returned by the AI, written as one short paragraph.
 class TipsCard extends StatelessWidget {
   final List<String> tips;
 

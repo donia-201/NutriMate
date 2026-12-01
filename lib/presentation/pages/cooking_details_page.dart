@@ -16,7 +16,6 @@ class CookingDetailsPage extends StatefulWidget {
 }
 
 class _CookingDetailsPageState extends State<CookingDetailsPage> {
-  /// How many ingredients and steps show before "See all".
   static const int _previewCount = 3;
 
   late final List<String> _steps = _buildSteps();
@@ -28,9 +27,6 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
   bool _showAllIngredients = false;
   bool _showAllSteps = false;
 
-  // ---------------------------------------------------------------------------
-  // Data
-  // ---------------------------------------------------------------------------
 
   List<String> _buildSteps() {
     final text = (widget.meal.strInstructions ?? '').trim();
@@ -50,8 +46,6 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
           .toList();
     }
 
-    // TheMealDB often has lines such as "STEP 1" on their own. The screen
-    // already numbers the steps, so those label lines are dropped.
     final steps = <String>[];
 
     for (var i = 0; i < lines.length; i++) {
@@ -60,6 +54,7 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
         caseSensitive: false,
       ).hasMatch(lines[i]);
 
+      // TheMealDB labels some steps separately; this screen numbers them.
       if (isLabel && i + 1 < lines.length) continue;
       steps.add(lines[i]);
     }
@@ -78,9 +73,6 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
         '${Uri.encodeComponent(name)}-Small.png';
   }
 
-  // ---------------------------------------------------------------------------
-  // Build
-  // ---------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -109,8 +101,6 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
           24,
         ),
         children: [
-          // TheMealDB has one video for the whole recipe, so it sits at the
-          // top of the screen where it is easy to see.
           if (videoId != null) ...[
             MealVideoPlayer(videoId: videoId),
             const SizedBox(height: 16),
@@ -129,9 +119,8 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
                 colors,
                 expanded: _showAllIngredients,
                 total: ingredients.length,
-                onTap: () => setState(
-                  () => _showAllIngredients = !_showAllIngredients,
-                ),
+                onTap: () =>
+                    setState(() => _showAllIngredients = !_showAllIngredients),
               ),
           ],
           const SizedBox(height: 14),
@@ -258,7 +247,12 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
             curve: Curves.easeOut,
             alignment: Alignment.topCenter,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, expanded ? 14 : 10, 16, expanded ? 16 : 10),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                expanded ? 14 : 10,
+                16,
+                expanded ? 16 : 10,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -325,7 +319,10 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
           children: [
             Text(
               expanded ? 'Show less' : 'See all ($total)',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(width: 4),
             Icon(
@@ -339,12 +336,12 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
   }
 
   Widget _emptyCard(ColorScheme colors, String message) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: AiStyle.card(context),
-        child: Text(
-          message,
-          style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
-        ),
-      );
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: AiStyle.card(context),
+    child: Text(
+      message,
+      style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+    ),
+  );
 }

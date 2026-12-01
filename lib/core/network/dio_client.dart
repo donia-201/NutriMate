@@ -12,9 +12,7 @@ class DioClient {
         receiveTimeout: const Duration(seconds: 60),
         sendTimeout: const Duration(seconds: 15),
         responseType: ResponseType.json,
-        headers: {
-          'Accept': 'application/json',
-        },
+        headers: {'Accept': 'application/json'},
       ),
     );
 
@@ -22,9 +20,7 @@ class DioClient {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           if (kDebugMode) {
-            debugPrint(
-              '[API REQUEST] ${options.method} ${options.uri}',
-            );
+            debugPrint('[API REQUEST] ${options.method} ${options.uri}');
           }
           handler.next(options);
         },

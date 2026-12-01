@@ -23,9 +23,8 @@ Map<String, dynamic> _response({num calories = 500}) => {
   },
 };
 
-// The repository keeps results in a static memory cache, so every test uses
-// its own ingredient names.
 List<MealIngredient> _ingredients(String tag) => [
+  // Unique names avoid collisions in the repository's shared memory cache.
   MealIngredient(name: 'rice $tag', measure: '1 cup'),
   MealIngredient(name: 'beans $tag', measure: '2 tbsp'),
 ];

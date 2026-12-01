@@ -22,16 +22,16 @@ class MealApiException implements Exception {
 
 class MealApiService {
   MealApiService({DioClient? client})
-      : _client = client ?? DioClient(),
-        _ownsClient = client == null;
+    : _client = client ?? DioClient(),
+      _ownsClient = client == null;
 
   final DioClient _client;
   final bool _ownsClient;
 
   Future<Map<String, dynamic>> _getJson(
-      String endpoint, {
-        Map<String, dynamic>? query,
-      }) async {
+    String endpoint, {
+    Map<String, dynamic>? query,
+  }) async {
     try {
       final response = await _client.get(endpoint, queryParameters: query);
       final code = response.statusCode;
@@ -67,7 +67,7 @@ class MealApiService {
           throw const MealApiException(
             type: MealApiErrorType.network,
             message:
-            'A secure connection to TheMealDB could not be established.',
+                'A secure connection to TheMealDB could not be established.',
           );
         default:
           throw const MealApiException(
@@ -113,10 +113,10 @@ class MealApiService {
         .whereType<Map>()
         .map(
           (e) => MealModel.fromFilterJson(
-        Map<String, dynamic>.from(e),
-        category: category,
-      ),
-    )
+            Map<String, dynamic>.from(e),
+            category: category,
+          ),
+        )
         .where((m) => m.idMeal.isNotEmpty)
         .toList();
   }
@@ -148,10 +148,10 @@ class MealApiService {
         .whereType<Map>()
         .map(
           (meal) => MealModel.fromFilterJson(
-        Map<String, dynamic>.from(meal),
-        area: area,
-      ),
-    )
+            Map<String, dynamic>.from(meal),
+            area: area,
+          ),
+        )
         .where((meal) => meal.idMeal.isNotEmpty)
         .toList();
   }

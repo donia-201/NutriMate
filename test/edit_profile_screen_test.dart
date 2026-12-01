@@ -39,7 +39,6 @@ Future<ProfileCubit> _cubit({User? user}) async {
   );
 }
 
-/// الصفحة بتتفتح بـ push عشان Navigator.pop بعد الحفظ يشتغل صح.
 Widget _app(ProfileCubit cubit) => BlocProvider.value(
   value: cubit,
   child: MaterialApp(
@@ -130,7 +129,6 @@ void main() {
     cubit = await _cubit(user: _user(name: 'Habiba', withPassword: true));
     await _open(tester, cubit);
 
-    // الترتيب: name, current, new, confirm, calories
     await tester.enterText(find.byType(TextField).at(2), 'abcdef');
     await tester.enterText(find.byType(TextField).at(3), 'abcdeg');
     await tester.tap(find.text('Save changes'));
@@ -146,7 +144,7 @@ void main() {
   testWidgets('saves valid changes, shows a message and closes', (
       tester,
       ) async {
-    cubit = await _cubit(); // من غير يوزر: مفيش نداءات Firebase
+    cubit = await _cubit();
     await _open(tester, cubit);
 
     await tester.enterText(find.byType(TextField).at(0), 'New Name');
@@ -157,7 +155,7 @@ void main() {
     expect(cubit.state.name, 'New Name');
     expect(cubit.state.calorieGoal, 1800);
     expect(find.text('Profile changes saved'), findsOneWidget);
-    expect(find.text('Edit Profile'), findsNothing); // رجعنا للصفحة اللي قبلها
+    expect(find.text('Edit Profile'), findsNothing);
   });
 
   testWidgets('Cancel closes the page without saving', (tester) async {

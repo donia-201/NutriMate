@@ -19,17 +19,16 @@ class NutritionRepository {
   final bool _ownsService;
   final LocalDatabaseService _database;
 
-  // Shared by every repository instance, so the Home screen and the meal
-  // details screen never calculate the same recipe twice.
+  // Shared across repository instances so screens can reuse calculations.
   static final Map<String, NutritionModel> _memory = {};
   static final Map<String, Future<NutritionModel>> _inFlight = {};
 
-  /// Wakes the nutrition server up. A sleeping server is the biggest part of
-  /// the first calculation, so Home calls this as soon as it opens.
   Future<void> warmUp() async {
     try {
       await _service.warmUp();
-    } catch (_) {}
+    } catch (_) {
+      // Warm-up is best-effort; calculation reports request failures.
+    }
   }
 
   Future<NutritionModel> calculateMealNutrition(
@@ -46,7 +45,7 @@ class NutritionRepository {
     final cached = _memory[key];
     if (cached != null) return cached;
 
-    // Same recipe requested twice at once -> one network call.
+    // Concurrent requests for the same recipe share one network call.
     final pending = _inFlight[key];
     if (pending != null) return pending;
 
@@ -69,7 +68,9 @@ class NutritionRepository {
       return stored;
     }
 
-    final payload = ingredients.map((ingredient) => ingredient.toJson()).toList();
+    final payload = ingredients
+        .map((ingredient) => ingredient.toJson())
+        .toList();
     final response = await _service.calculateRecipe(payload);
 
     if (response['success'] != true) {
@@ -93,6 +94,7 @@ class NutritionRepository {
         Map<String, dynamic>.from(jsonDecode(raw) as Map),
       );
     } catch (_) {
+      // Invalid cached data is treated as a cache miss.
       return null;
     }
   }
@@ -100,12 +102,17 @@ class NutritionRepository {
   Future<void> _writeStored(String key, Map<String, dynamic> response) async {
     try {
       await _database.putCacheValue('nutrition:$key', jsonEncode(response));
-    } catch (_) {}
+    } catch (_) {
+      // A cache write failure must not discard a successful calculation.
+    }
   }
 
-  /// Same ingredients + measures always give the same key.
+  /// Builds a stable key from normalized ingredient names and measures.
   String _cacheKey(List<MealIngredient> ingredients) => ingredients
-      .map((i) => '${i.name.trim().toLowerCase()}|${i.measure.trim().toLowerCase()}')
+      .map(
+        (i) =>
+            '${i.name.trim().toLowerCase()}|${i.measure.trim().toLowerCase()}',
+      )
       .join(';');
 
   void dispose() {

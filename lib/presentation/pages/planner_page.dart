@@ -24,8 +24,6 @@ class PlannerPage extends StatelessWidget {
   final PlannerCubit? cubit;
   final bool embedded;
 
-  /// Called by the back arrow. When the planner is a tab inside the home
-  /// shell there is nothing to pop, so the shell passes its own action.
   final VoidCallback? onBack;
   final ValueChanged<int>? onBottomNavTap;
   final VoidCallback? onAddMeal;
@@ -174,12 +172,15 @@ class _PlannerView extends StatelessWidget {
     final monday = state.selectedDay.subtract(
       Duration(days: state.selectedDay.weekday - 1),
     );
+    final previousWeek = monday.subtract(const Duration(days: 7));
+    final canGoToPreviousWeek = !PlannerCubit.isPastDay(previousWeek);
     return Row(
       children: [
         IconButton(
           tooltip: 'Previous week',
-          onPressed: () =>
-              cubit.loadDay(monday.subtract(const Duration(days: 7))),
+          onPressed: canGoToPreviousWeek
+              ? () => cubit.loadDay(previousWeek)
+              : null,
           icon: const Icon(Icons.chevron_left),
         ),
         Expanded(
@@ -196,7 +197,9 @@ class _PlannerView extends StatelessWidget {
                       '${_weekday(day)}\n${day.day}',
                       textAlign: TextAlign.center,
                     ),
-                    onSelected: (_) => cubit.loadDay(day),
+                    onSelected: PlannerCubit.isPastDay(day)
+                        ? null
+                        : (_) => cubit.loadDay(day),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     labelStyle: AppTheme.small.copyWith(
                       color: selected
@@ -466,7 +469,6 @@ class _PlannerView extends StatelessWidget {
     );
   }
 
-  // TODO: Add reminder scheduling when the notification service is available.
   Widget _addButton(BuildContext context, PlannerCubit cubit, DateTime day) =>
       ElevatedButton(
         onPressed: PlannerCubit.isPastDay(day)

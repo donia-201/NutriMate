@@ -55,13 +55,14 @@ class HomeCubit extends Cubit<HomeState> {
     try {
       final favorites = await _database.getFavorites(_uid);
       if (!isClosed) emit(state.copyWith(favorites: favorites));
-    } catch (_) {}
+    } catch (_) {
+      // Home can still render if the local favorites store is unavailable.
+    }
   }
 
   bool _refreshing = false;
 
   Future<void> initialize() async {
-    // Wake the nutrition server while the rest of Home is loading.
     unawaited(_nutritionRepository.warmUp());
     try {
       final favorites = _favorites.state.meals;
@@ -125,19 +126,14 @@ class HomeCubit extends Cubit<HomeState> {
     emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
-      // Everything starts at the same time instead of one after the other.
       final categoriesFuture = _api.getCategories();
       final popularFuture = _api.getPopularMeals();
-      // Avoid "unhandled error" if these fail while the meal is awaited.
       unawaited(categoriesFuture.then((_) {}, onError: (_) {}));
       unawaited(popularFuture.then((_) {}, onError: (_) {}));
 
-      // Meal of the Day: one meal per day (kept locally), a new one tomorrow.
       final meal = await _mealOfTheDay();
       if (isClosed) return;
 
-      // Show the meal and start its nutrition now, without waiting for the
-      // categories and popular lists.
       emit(
         state.copyWith(
           isOnline: true,
@@ -173,7 +169,9 @@ class HomeCubit extends Cubit<HomeState> {
       List<MealModel> cached = const [];
       try {
         cached = await _database.getCachedMeals();
-      } catch (_) {}
+      } catch (_) {
+        // Continue with in-memory meals if local storage is unavailable.
+      }
       if (isClosed) return;
       final favorites = _favorites.state.meals;
       emit(
@@ -203,8 +201,7 @@ class HomeCubit extends Cubit<HomeState> {
     return 'mealOfDay:${now.year}-$m-$d';
   }
 
-  /// Returns today's meal from local storage, or asks the API for a random
-  /// one the first time it is needed today and keeps it for the whole day.
+  /// Reuses today's cached meal, fetching one only when the cache misses.
   Future<MealModel?> _mealOfTheDay() async {
     try {
       final raw = await _database.getCacheValue(_todayKey);
@@ -213,17 +210,22 @@ class HomeCubit extends Cubit<HomeState> {
           Map<String, dynamic>.from(jsonDecode(raw) as Map),
         );
       }
-    } catch (_) {}
+    } catch (_) {
+      // Fall through to the API when the cache is missing or invalid.
+    }
 
     final meal = await _api.getRandomMeal();
     if (meal != null) {
       try {
         await _database.putCacheValue(_todayKey, jsonEncode(meal.toCacheMap()));
-      } catch (_) {}
+      } catch (_) {
+        // The fetched meal remains usable if caching fails.
+      }
     }
     return meal;
   }
 
+  /// Ignores results if the selected Meal of the Day changes mid-request.
   Future<void> loadMealNutrition(MealModel meal) async {
     if (!state.isOnline) {
       emit(
@@ -248,7 +250,6 @@ class HomeCubit extends Cubit<HomeState> {
     try {
       var detailedMeal = meal;
 
-      // Filter results and cached meals may not contain ingredients.
       if (detailedMeal.ingredients.isEmpty) {
         final details = await _api.getMealById(meal.idMeal);
 
@@ -269,7 +270,6 @@ class HomeCubit extends Cubit<HomeState> {
         detailedMeal.ingredients,
       );
 
-      // Ignore an old response if the Meal of the Day has changed.
       if (isClosed) return;
       if (state.mealOfDay?.idMeal != meal.idMeal) return;
 
