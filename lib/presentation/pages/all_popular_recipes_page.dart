@@ -9,10 +9,7 @@ import 'meal_details_page.dart';
 class AllPopularRecipesPage extends StatefulWidget {
   final ValueChanged<int> onBottomNavTap;
 
-  const AllPopularRecipesPage({
-    super.key,
-    required this.onBottomNavTap,
-  });
+  const AllPopularRecipesPage({super.key, required this.onBottomNavTap});
 
   @override
   State<AllPopularRecipesPage> createState() => _AllPopularRecipesPageState();
@@ -30,14 +27,20 @@ class _AllPopularRecipesPageState extends State<AllPopularRecipesPage> {
 
   Future<List<MealModel>> _loadMeals() async {
     final unique = <String, MealModel>{};
-    for (final category in const ['Seafood', 'Pasta', 'Chicken', 'Vegetarian', 'Dessert']) {
+    for (final category in const [
+      'Seafood',
+      'Pasta',
+      'Chicken',
+      'Vegetarian',
+      'Dessert',
+    ]) {
       try {
         final meals = await _api.getMealsByCategory(category);
         for (final meal in meals) {
           unique.putIfAbsent(meal.idMeal, () => meal);
         }
       } catch (_) {
-        // Keep recipes already fetched from the other categories.
+        // Keep successful categories if an individual request fails.
       }
     }
     return unique.values.toList();
@@ -67,7 +70,9 @@ class _AllPopularRecipesPageState extends State<AllPopularRecipesPage> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
+          if (snapshot.hasError ||
+              !snapshot.hasData ||
+              snapshot.data!.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -76,7 +81,8 @@ class _AllPopularRecipesPageState extends State<AllPopularRecipesPage> {
                   children: [
                     const Text('Could not load recipes right now.'),
                     TextButton(
-                      onPressed: () => setState(() => _mealsFuture = _loadMeals()),
+                      onPressed: () =>
+                          setState(() => _mealsFuture = _loadMeals()),
                       child: const Text('Try again'),
                     ),
                   ],
@@ -102,7 +108,9 @@ class _AllPopularRecipesPageState extends State<AllPopularRecipesPage> {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => MealDetailsPage(meal: meal)),
+                    MaterialPageRoute(
+                      builder: (_) => MealDetailsPage(meal: meal),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,7 +131,9 @@ class _AllPopularRecipesPageState extends State<AllPopularRecipesPage> {
                           meal.strMeal,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTheme.label.copyWith(color: colors.onSurface),
+                          style: AppTheme.label.copyWith(
+                            color: colors.onSurface,
+                          ),
                         ),
                       ),
                     ],

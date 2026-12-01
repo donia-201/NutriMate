@@ -29,8 +29,7 @@ class HomeState {
     this.nutritionError,
   });
 
-  Set<String> get favoriteIds =>
-      favorites.map((meal) => meal.idMeal).toSet();
+  Set<String> get favoriteIds => favorites.map((meal) => meal.idMeal).toSet();
 
   HomeState copyWith({
     bool? isLoading,
@@ -61,8 +60,9 @@ class HomeState {
       favoriteDetailErrorMessage: clearFavoriteDetailError
           ? null
           : (favoriteDetailErrorMessage ?? this.favoriteDetailErrorMessage),
-      mealNutrition:
-      clearNutrition ? null : (mealNutrition ?? this.mealNutrition),
+      mealNutrition: clearNutrition
+          ? null
+          : (mealNutrition ?? this.mealNutrition),
       isNutritionLoading: isNutritionLoading ?? this.isNutritionLoading,
       nutritionError: clearNutritionError
           ? null

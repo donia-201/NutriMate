@@ -21,7 +21,7 @@ class AuthGate extends StatelessWidget {
   final FirebaseAuth? auth;
   final WidgetBuilder? homeBuilder;
 
-  /// Injected in tests so the real SignInScreen (needs Firebase) isn't built.
+  /// Allows tests to avoid constructing the Firebase-backed sign-in screen.
   final WidgetBuilder? signInBuilder;
   final String? firebaseInitializationError;
 
@@ -52,23 +52,22 @@ class AuthGate extends StatelessWidget {
           return Scaffold(
             body: SafeArea(
               child: Center(
-                child: Text('Small choices. Lasting nourishment.',
-                    style: AppTheme.subTitle),
+                child: Text(
+                  'Small choices. Lasting nourishment.',
+                  style: AppTheme.subTitle,
+                ),
               ),
             ),
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-            body: SafeArea(
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            body: SafeArea(child: Center(child: CircularProgressIndicator())),
           );
         }
         if (snapshot.hasData == false) {
           if (signInBuilder != null) return signInBuilder!(context);
 
-          // نفس العنوان ونفس الفوتر للشاشتين
           Widget subtitle(BuildContext context, AuthAction authAction) {
             final isSignIn = authAction == AuthAction.signIn;
             return Padding(
@@ -117,17 +116,17 @@ class AuthGate extends StatelessWidget {
             data: AppTheme.authTheme(Theme.of(context)),
             child: openRegisterFirst
                 ? RegisterScreen(
-              providers: [EmailAuthProvider()],
-              oauthButtonVariant: OAuthButtonVariant.icon,
-              subtitleBuilder: subtitle,
-              footerBuilder: footer,
-            )
+                    providers: [EmailAuthProvider()],
+                    oauthButtonVariant: OAuthButtonVariant.icon,
+                    subtitleBuilder: subtitle,
+                    footerBuilder: footer,
+                  )
                 : SignInScreen(
-              providers: [EmailAuthProvider()],
-              oauthButtonVariant: OAuthButtonVariant.icon,
-              subtitleBuilder: subtitle,
-              footerBuilder: footer,
-            ),
+                    providers: [EmailAuthProvider()],
+                    oauthButtonVariant: OAuthButtonVariant.icon,
+                    subtitleBuilder: subtitle,
+                    footerBuilder: footer,
+                  ),
           );
         }
 
@@ -137,6 +136,7 @@ class AuthGate extends StatelessWidget {
     );
   }
 }
+
 class _GuestButton extends StatefulWidget {
   const _GuestButton({required this.auth});
 
@@ -158,7 +158,6 @@ class _GuestButtonState extends State<_GuestButton> {
     });
     try {
       await widget.auth.signInAnonymously();
-      // لو نجح، الـ AuthGate هينقل للهوم لوحده
       if (!mounted) return;
       setState(() => _loading = false);
     } on FirebaseAuthException catch (e) {
@@ -167,9 +166,9 @@ class _GuestButtonState extends State<_GuestButton> {
         _loading = false;
         _error = switch (e.code) {
           'operation-not-allowed' =>
-          'Guest sign-in is disabled. Enable Anonymous in Firebase Authentication.',
+            'Guest sign-in is disabled. Enable Anonymous in Firebase Authentication.',
           'network-request-failed' =>
-          'Could not connect. Check your internet connection and try again.',
+            'Could not connect. Check your internet connection and try again.',
           _ => e.message ?? 'Could not continue as guest.',
         };
       });

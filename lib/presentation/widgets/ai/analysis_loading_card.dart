@@ -1,14 +1,9 @@
 import 'package:flutter/material.dart';
 
-
-/// Assistant card with pulsing placeholder blocks, shown while the AI works.
 class AnalysisLoadingCard extends StatefulWidget {
   final String message;
 
-  const AnalysisLoadingCard({
-    super.key,
-    required this.message,
-  });
+  const AnalysisLoadingCard({super.key, required this.message});
 
   @override
   State<AnalysisLoadingCard> createState() => _AnalysisLoadingCardState();

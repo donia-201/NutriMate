@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/app_widgets.dart';
+import '../../core/services/meal_notification_service.dart';
 import '../../core/guest_guard.dart';
 import '../../data/models/meal_model.dart';
 import '../cubit/planner_cubit.dart';
+import '../cubit/profile_cubit.dart';
 
 class AddedPlannedMeal {
   final DateTime day;
@@ -334,6 +337,34 @@ class _PlannerSheetState extends State<_PlannerSheet> {
           accentColor: Theme.of(context).colorScheme.error,
         );
         if (!confirmed || !mounted) return;
+      }
+
+      final profileCubit = context.read<ProfileCubit>();
+      if (!profileCubit.state.notificationsEnabled ||
+          !MealNotificationService.instance.isEnabled) {
+        final turnOn = await showActionConfirmationDialog(
+          context,
+          title: 'Meal reminders are off',
+          message:
+              "Notifications are off, so you won't receive a reminder for this planned meal.",
+          confirmLabel: 'Turn on',
+          cancelLabel: 'Not now',
+          icon: Icons.notifications_off_outlined,
+        );
+        if (!mounted) return;
+        if (turnOn) {
+          final enabled = await profileCubit.setNotificationsEnabled(true);
+          if (!mounted) return;
+          if (!enabled) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Notification permission is disabled. Enable it in system settings.',
+                ),
+              ),
+            );
+          }
+        }
       }
 
       setState(() {

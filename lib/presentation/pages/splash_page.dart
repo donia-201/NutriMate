@@ -11,10 +11,7 @@ import 'onboarding_page.dart';
 class SplashPage extends StatefulWidget {
   final String? firebaseInitializationError;
 
-  const SplashPage({
-    super.key,
-    this.firebaseInitializationError,
-  });
+  const SplashPage({super.key, this.firebaseInitializationError});
 
   @override
   State<SplashPage> createState() => _SplashPageState();
@@ -39,56 +36,34 @@ class _SplashPageState extends State<SplashPage>
       duration: const Duration(seconds: 3),
     );
 
-    _fadeAnimation =
-        Tween<double>(begin: 0.0, end: 1.0).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(
-              0.0,
-              0.5,
-              curve: Curves.easeIn,
-            ),
-          ),
-        );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+      ),
+    );
 
     _slideAnimation =
-        Tween<Offset>(
-          begin: const Offset(0, 0.2),
-          end: Offset.zero,
-        ).animate(
+        Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(
           CurvedAnimation(
             parent: _controller,
-            curve: const Interval(
-              0.0,
-              0.6,
-              curve: Curves.easeOutCubic,
-            ),
+            curve: const Interval(0.0, 0.6, curve: Curves.easeOutCubic),
           ),
         );
 
-    _bowlScaleAnimation =
-        Tween<double>(begin: 0.6, end: 1.0).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(
-              0.0,
-              0.5,
-              curve: Curves.easeOutBack,
-            ),
-          ),
-        );
+    _bowlScaleAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOutBack),
+      ),
+    );
 
-    _sproutScaleAnimation =
-        Tween<double>(begin: 0.0, end: 1.0).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(
-              0.4,
-              0.85,
-              curve: Curves.elasticOut,
-            ),
-          ),
-        );
+    _sproutScaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.4, 0.85, curve: Curves.elasticOut),
+      ),
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -96,22 +71,18 @@ class _SplashPageState extends State<SplashPage>
       }
     });
 
-    _navigationTimer = Timer(
-      const Duration(seconds: 3),
-          () {
-        if (!mounted) return;
+    _navigationTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
 
-        final seen =
-            context.read<ProfileCubit>().onboardingSeen;
+      final seen = context.read<ProfileCubit>().onboardingSeen;
 
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) =>
-            seen ? const AuthGate() : const OnboardingPage(),
-          ),
-        );
-      },
-    );
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'startup-complete'),
+          builder: (_) => seen ? const AuthGate() : const OnboardingPage(),
+        ),
+      );
+    });
   }
 
   @override
@@ -128,9 +99,7 @@ class _SplashPageState extends State<SplashPage>
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? colors.surface
-          : theme.scaffoldBackgroundColor,
+      backgroundColor: isDark ? colors.surface : theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: FadeTransition(
@@ -138,8 +107,7 @@ class _SplashPageState extends State<SplashPage>
             child: SlideTransition(
               position: _slideAnimation,
               child: Column(
-                mainAxisAlignment:
-                MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Spacer(),
 
@@ -149,8 +117,7 @@ class _SplashPageState extends State<SplashPage>
                       color: colors.primary.withValues(
                         alpha: isDark ? 0.16 : 0.08,
                       ),
-                      borderRadius:
-                      BorderRadius.circular(40),
+                      borderRadius: BorderRadius.circular(40),
                     ),
                     child: SizedBox(
                       width: 100,
@@ -159,8 +126,7 @@ class _SplashPageState extends State<SplashPage>
                         alignment: Alignment.center,
                         children: [
                           ScaleTransition(
-                            scale:
-                            _bowlScaleAnimation,
+                            scale: _bowlScaleAnimation,
                             child: Image.asset(
                               'assets/salad.png',
                               color: isDark ? colors.primary : null,
@@ -174,10 +140,8 @@ class _SplashPageState extends State<SplashPage>
                           Positioned(
                             top: 11,
                             child: ScaleTransition(
-                              scale:
-                              _sproutScaleAnimation,
-                              alignment:
-                              Alignment.bottomCenter,
+                              scale: _sproutScaleAnimation,
+                              alignment: Alignment.bottomCenter,
                               child: Image.asset(
                                 'assets/sprout.png',
                                 color: isDark ? colors.primary : null,

@@ -132,11 +132,8 @@ class _SearchViewState extends State<_SearchView> {
     final result = await Navigator.push<Object?>(
       context,
       MaterialPageRoute(
-        builder: (_) => FilteredMealsPage(
-          cubit: cubit,
-          title: title,
-          logSession: session,
-        ),
+        builder: (_) =>
+            FilteredMealsPage(cubit: cubit, title: title, logSession: session),
       ),
     );
     if (!mounted) return;
@@ -627,10 +624,8 @@ class _SearchViewState extends State<_SearchView> {
     Navigator.of(context)
         .push<Object?>(
           PageRouteBuilder<Object?>(
-            pageBuilder: (_, animation, secondaryAnimation) => MealDetailsPage(
-              meal: meal,
-              logSession: session,
-            ),
+            pageBuilder: (_, animation, secondaryAnimation) =>
+                MealDetailsPage(meal: meal, logSession: session),
             transitionsBuilder: (_, animation, secondaryAnimation, child) =>
                 FadeTransition(
                   opacity: CurvedAnimation(

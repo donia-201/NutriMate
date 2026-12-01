@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
-/// Embedded YouTube player for the video link that TheMealDB gives a recipe.
-///
-/// Keep every use of the player package in this file, so a change in the
-/// package only needs a change here.
 class MealVideoPlayer extends StatefulWidget {
   final String videoId;
 
   const MealVideoPlayer({super.key, required this.videoId});
 
-  /// Returns the video id of a YouTube link, or null when there is no
-  /// usable link.
+  /// Returns null for URLs that are not supported YouTube links.
   static String? idFromUrl(String? url) {
     final link = url?.trim();
     if (link == null || link.isEmpty) return null;
@@ -26,10 +21,10 @@ class MealVideoPlayer extends StatefulWidget {
 class _MealVideoPlayerState extends State<MealVideoPlayer> {
   late final YoutubePlayerController _controller =
       YoutubePlayerController.fromVideoId(
-    videoId: widget.videoId,
-    autoPlay: false,
-    params: const YoutubePlayerParams(showFullscreenButton: true),
-  );
+        videoId: widget.videoId,
+        autoPlay: false,
+        params: const YoutubePlayerParams(showFullscreenButton: true),
+      );
 
   @override
   void dispose() {
@@ -41,10 +36,7 @@ class _MealVideoPlayerState extends State<MealVideoPlayer> {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
-      child: YoutubePlayer(
-        controller: _controller,
-        aspectRatio: 16 / 9,
-      ),
+      child: YoutubePlayer(controller: _controller, aspectRatio: 16 / 9),
     );
   }
 }

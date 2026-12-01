@@ -19,12 +19,11 @@ class StagedMealEntry {
     MealModel? meal,
     NutritionModel? nutrition,
     DateTime? eatenAt,
-  }) =>
-      StagedMealEntry(
-        meal: meal ?? this.meal,
-        nutrition: nutrition ?? this.nutrition,
-        eatenAt: eatenAt ?? this.eatenAt,
-      );
+  }) => StagedMealEntry(
+    meal: meal ?? this.meal,
+    nutrition: nutrition ?? this.nutrition,
+    eatenAt: eatenAt ?? this.eatenAt,
+  );
 }
 
 class MealLogSession extends ChangeNotifier {
@@ -33,22 +32,22 @@ class MealLogSession extends ChangeNotifier {
   DateTime _selectedDateTime = DateTime.now();
 
   MealLogSession({LocalDatabaseService? database})
-      : _database = database ?? LocalDatabaseService.instance;
+    : _database = database ?? LocalDatabaseService.instance;
 
   List<StagedMealEntry> get entries => List.unmodifiable(_entries);
   DateTime get selectedDateTime => _selectedDateTime;
   bool get hasEntries => _entries.isNotEmpty;
 
   void stageMeal(
-      MealModel meal, {
-        NutritionModel? nutrition,
-        DateTime? eatenAt,
-      }) {
+    MealModel meal, {
+    NutritionModel? nutrition,
+    DateTime? eatenAt,
+  }) {
     final timestamp = eatenAt ?? DateTime.now();
 
-    // لو نفس الميل بنفس الوقت اتضافت قبل كده، تجاهلي
+    // Avoid staging the same meal twice at the same timestamp.
     final alreadyStaged = _entries.any(
-          (e) => e.meal.idMeal == meal.idMeal && e.eatenAt == timestamp,
+      (e) => e.meal.idMeal == meal.idMeal && e.eatenAt == timestamp,
     );
     if (alreadyStaged) return;
 
@@ -88,7 +87,9 @@ class MealLogSession extends ChangeNotifier {
     } finally {
       notifyListeners();
     }
-  }  void clear() {
+  }
+
+  void clear() {
     _entries.clear();
     notifyListeners();
   }

@@ -49,11 +49,10 @@ class NutritionModel {
       missingNutrients: (json['missingNutrients'] as List? ?? [])
           .map((item) => item.toString())
           .toList(),
-      unresolvedIngredients:
-          (json['unresolvedIngredients'] as List? ?? [])
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList(),
+      unresolvedIngredients: (json['unresolvedIngredients'] as List? ?? [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(),
       disclaimer: json['disclaimer']?.toString(),
     );
   }

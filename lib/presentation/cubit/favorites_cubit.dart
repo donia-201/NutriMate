@@ -7,17 +7,13 @@ import '../../data/dataresource/local_database_service.dart';
 import '../../data/models/meal_model.dart';
 import 'favorites_state.dart';
 
-/// مصدر واحد لمفضلة اليوزر الحالي.
-/// بيتعمل مرة واحدة فوق الـ MaterialApp (في main.dart) عشان الـ Home
-/// والـ Profile وصفحة الـ AI كلهم يشوفوا نفس الداتا.
 class FavoritesCubit extends Cubit<FavoritesState> {
-  FavoritesCubit({
-    LocalDatabaseService? databaseService,
-    FirebaseAuth? auth,
-  })  : _database = databaseService ?? LocalDatabaseService.instance,
-        _auth = auth ?? FirebaseAuth.instance,
-        super(FavoritesState(uid: (auth ?? FirebaseAuth.instance).currentUser?.uid)) {
-    // نفس نمط PlannerCubit: لما الحساب يتغير نفضّي ونحمّل بتاع الحساب الجديد.
+  FavoritesCubit({LocalDatabaseService? databaseService, FirebaseAuth? auth})
+    : _database = databaseService ?? LocalDatabaseService.instance,
+      _auth = auth ?? FirebaseAuth.instance,
+      super(
+        FavoritesState(uid: (auth ?? FirebaseAuth.instance).currentUser?.uid),
+      ) {
     _authSub = _auth.authStateChanges().listen((user) {
       if (user?.uid == _uid) return;
       _switchTo(user?.uid);
@@ -29,7 +25,6 @@ class FavoritesCubit extends Cubit<FavoritesState> {
   final FirebaseAuth _auth;
   StreamSubscription<User?>? _authSub;
 
-  // بيتغير مع كل switch؛ بنستخدمه نتجاهل أي رد جاي متأخر لحساب قديم.
   int _generation = 0;
 
   String? get _uid => state.uid;
@@ -52,6 +47,7 @@ class FavoritesCubit extends Cubit<FavoritesState> {
 
     try {
       final meals = await _database.getFavorites(uid);
+      // Ignore results started for an account that is no longer active.
       if (isClosed || generation != _generation) return;
       emit(state.copyWith(meals: meals, isLoading: false));
     } catch (_) {
@@ -67,11 +63,9 @@ class FavoritesCubit extends Cubit<FavoritesState> {
 
   bool isFavorite(String idMeal) => state.ids.contains(idMeal);
 
-  /// بترجع true لو العملية نجحت.
   Future<bool> toggle(MealModel meal) async {
     final uid = _uid;
-    // الجيست (anonymous) ممنوع يعمل favorite. الـ UI بيطلب منه يسجّل،
-    // وده خط دفاع تاني لو حد نادى toggle من مكان تاني.
+    // Enforce account-only favorites even if callers bypass the UI guard.
     if (uid == null || (_auth.currentUser?.isAnonymous ?? true)) {
       emit(state.copyWith(errorMessage: 'Sign in to save favorites.'));
       return false;

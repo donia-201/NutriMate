@@ -14,7 +14,7 @@ const plannerSlots = ['Breakfast', 'Lunch', 'Dinner'];
 class PlannerCubit extends Cubit<PlannerState> {
   PlannerCubit({
     LocalDatabaseService? databaseService,
-    FirebaseAuth? auth, // <-- ده المهم
+    FirebaseAuth? auth,
     MealNotificationService? notificationService,
     FavoritesCubit? favoritesCubit,
   }) : _database = databaseService ?? LocalDatabaseService.instance,
@@ -54,7 +54,6 @@ class PlannerCubit extends Cubit<PlannerState> {
     if (!isClosed) loadDay(state.selectedDay);
   }
 
-  // TODO: Add a pending-sync flag when planner data is connected to a backend.
 
   Future<void> initialize() async {
     await loadDay(state.selectedDay);
@@ -65,7 +64,9 @@ class PlannerCubit extends Cubit<PlannerState> {
   Future<void> loadDay(DateTime day) async {
     if (isClosed) return;
     final generation = ++_loadGeneration;
-    final selectedDay = _dateOnly(day);
+    final requestedDay = _dateOnly(day);
+    final today = _dateOnly(DateTime.now());
+    final selectedDay = requestedDay.isBefore(today) ? today : requestedDay;
     emit(
       state.copyWith(
         selectedDay: selectedDay,

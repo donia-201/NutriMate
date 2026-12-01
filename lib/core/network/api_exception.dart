@@ -13,9 +13,9 @@ class ApiException implements Exception {
 
     if (responseData is Map) {
       final rawError = responseData['error'];
-      final nestedErrorMessage =
-          rawError is Map ? rawError['message'] : null;
-      final rawMessage = responseData['message'] ??
+      final nestedErrorMessage = rawError is Map ? rawError['message'] : null;
+      final rawMessage =
+          responseData['message'] ??
           nestedErrorMessage ??
           (rawError is String ? rawError : null);
       if (rawMessage != null) serverMessage = rawMessage.toString();

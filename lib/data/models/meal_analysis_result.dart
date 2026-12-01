@@ -1,4 +1,3 @@
-
 import 'healthy_alternative.dart';
 import 'nutrition_summary.dart';
 
@@ -36,13 +35,13 @@ class MealAnalysisResult {
           : [],
       alternatives: alternativesJson is List
           ? alternativesJson
-              .whereType<Map>()
-              .map(
-                (item) => HealthyAlternative.fromJson(
-                  Map<String, dynamic>.from(item),
-                ),
-              )
-              .toList()
+                .whereType<Map>()
+                .map(
+                  (item) => HealthyAlternative.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList()
           : [],
     );
   }

@@ -24,8 +24,6 @@ import '../widgets/ai/meal_analysis_cards.dart';
 
 enum AiAssistantMode { mealAnalysis, healthyAlternatives }
 
-/// The screen the user is looking at. It is derived from the cubit state:
-/// ask -> loading -> analysis -> alternatives.
 enum _AiView { input, loading, analysis, alternatives }
 
 class AiAssistantPage extends StatefulWidget {
@@ -33,8 +31,6 @@ class AiAssistantPage extends StatefulWidget {
   final AiAssistantMode initialMode;
   final bool embedded;
 
-  /// Called after the page closes itself because the user tapped another
-  /// tab in the bottom bar. The home shell uses it to switch tabs.
   final ValueChanged<int>? onBottomNavTap;
 
   const AiAssistantPage({
@@ -50,7 +46,6 @@ class AiAssistantPage extends StatefulWidget {
 }
 
 class _AiAssistantPageState extends State<AiAssistantPage> {
-  // Shortcut to the current theme colors (works in Light and Dark).
   ColorScheme get _c => Theme.of(context).colorScheme;
 
   final TextEditingController _mealController = TextEditingController();
@@ -60,12 +55,9 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
   AiAssistantMode _selectedMode = AiAssistantMode.mealAnalysis;
   Set<String> _selectedPreferences = {};
 
-  // What the user sent, kept so the chat bubble stays on screen.
   MealAnalysisRequest? _submittedRequest;
   String _submittedTime = '';
 
-  // Lets the user come back from the recipes to the analysis without a
-  // new request.
   MealAnalysisResult? _lastAnalysis;
   bool _cameFromAnalysis = false;
   bool _showAnalysisAgain = false;
@@ -89,7 +81,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     }
     final favorites = context.read<FavoritesCubit>();
     _savedIds = favorites.state.ids;
-    // Updates by itself when the favorites or the account change.
     _favoritesSub = favorites.stream.listen((state) {
       if (!mounted) return;
       setState(() => _savedIds = state.ids);
@@ -104,9 +95,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     super.dispose();
   }
 
-  // ---------------------------------------------------------------------------
-  // State handling
-  // ---------------------------------------------------------------------------
 
   _AiView _resolveView(AiChatState state) {
     switch (state.status) {
@@ -129,7 +117,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
 
       case AiChatStatus.initial:
       case AiChatStatus.failure:
-        // A failed "healthier recipes" request keeps the analysis on screen.
+        // Keep the analysis visible if fetching alternatives fails.
         return _cameFromAnalysis && _lastAnalysis != null
             ? _AiView.analysis
             : _AiView.input;
@@ -153,7 +141,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           ),
         );
       } else if (request != null && _mealController.text.isEmpty) {
-        // Give the text back so the user can retry or edit it.
+        // Restore the request so it can be retried or edited.
         _mealController.text = request.mealDescription;
       }
     }
@@ -196,7 +184,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
 
       case _AiView.loading:
         if (_cameFromAnalysis && _lastAnalysis != null) {
-          // Cancel the recipes request and show the analysis again.
+          // Cancel the alternatives request and return to the existing analysis.
           context.read<AiChatCubit>().reset();
         } else {
           _resetToInput();
@@ -217,9 +205,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Actions
-  // ---------------------------------------------------------------------------
 
   void _submitRequest() {
     final meal = _mealController.text.trim();
@@ -264,7 +249,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     final cubit = context.read<AiChatCubit>();
     final current = cubit.state;
 
-    // The recipes are already loaded, so just show them again.
     if (current.operation == AiChatOperation.healthyAlternatives &&
         current.status == AiChatStatus.success) {
       setState(() => _showAnalysisAgain = false);
@@ -287,9 +271,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Favorites
-  // ---------------------------------------------------------------------------
 
   MealModel _toMeal(AiRecipeModel recipe) {
     final instructions = recipe.description;
@@ -349,9 +330,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     _resetToInput();
   }
 
-  // ---------------------------------------------------------------------------
-  // Build
-  // ---------------------------------------------------------------------------
 
   String _titleFor(_AiView view, AiChatState state) {
     switch (view) {
@@ -383,14 +361,12 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
             if (!didPop) _goBack(view);
           },
           child: Scaffold(
-            // Background comes from the Theme (Light / Dark).
             appBar: _buildAppBar(view, state),
             body: SafeArea(
               top: false,
               bottom: keyboardOpen && !widget.embedded,
               child: _buildBody(view, state),
             ),
-            // Hidden while typing so it does not squeeze the input.
             bottomNavigationBar: (widget.embedded || keyboardOpen)
                 ? null
                 : BottomNavBar(
@@ -459,7 +435,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     }
   }
 
-  // --- Ask ---------------------------------------------------------------
 
   Widget _buildInputView(AiChatState state) {
     return Column(
@@ -659,7 +634,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     );
   }
 
-  // --- Loading -----------------------------------------------------------
 
   Widget _buildLoadingView(AiChatState state) {
     final isAlternatives =
@@ -695,7 +669,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     );
   }
 
-  // --- Analysis ----------------------------------------------------------
 
   Widget _buildAnalysisView(AiChatState state) {
     final result = _showAnalysisAgain
@@ -747,7 +720,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     );
   }
 
-  // --- Alternatives ------------------------------------------------------
 
   Widget _buildAlternativesView(AiChatState state) {
     final alternatives = state.alternatives;
@@ -816,7 +788,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     );
   }
 
-  // --- Shared pieces -----------------------------------------------------
 
   Widget _buildUserBubble() {
     return UserBubble(
@@ -885,19 +856,13 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
               SizedBox(
                 height: 16,
                 width: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: onFill,
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2, color: onFill),
               ),
               const SizedBox(width: 10),
             ],
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ],
         ),

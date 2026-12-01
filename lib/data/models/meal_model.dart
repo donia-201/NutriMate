@@ -2,15 +2,9 @@ class MealIngredient {
   final String name;
   final String measure;
 
-  const MealIngredient({
-    required this.name,
-    required this.measure,
-  });
+  const MealIngredient({required this.name, required this.measure});
 
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'measure': measure,
-  };
+  Map<String, dynamic> toJson() => {'name': name, 'measure': measure};
 }
 
 class MealModel {
@@ -36,8 +30,6 @@ class MealModel {
     this.ingredients = const [],
   });
 
-  // Cleans optional text:
-  // null, empty string, or whitespace-only string -> null
   static String? _optionalText(Object? value) {
     if (value == null) return null;
 
@@ -54,12 +46,7 @@ class MealModel {
       final measure = (json['strMeasure$i'] ?? '').toString().trim();
 
       if (name.isNotEmpty) {
-        ingredients.add(
-          MealIngredient(
-            name: name,
-            measure: measure,
-          ),
-        );
+        ingredients.add(MealIngredient(name: name, measure: measure));
       }
     }
 
@@ -74,8 +61,7 @@ class MealModel {
       strInstructions: instructions,
       strYoutube: _optionalText(json['strYoutube']),
 
-      // مهم:
-      // التفاصيل تعتبر loaded فقط لو instructions فيها نص فعلي.
+      // Details are complete only when the recipe has instructions.
       detailsLoaded: instructions != null,
 
       ingredients: ingredients,
@@ -83,17 +69,16 @@ class MealModel {
   }
 
   factory MealModel.fromFilterJson(
-      Map<String, dynamic> json, {
-        String? category,
-        String? area,
-      }) =>
-      MealModel(
-        idMeal: (json['idMeal'] ?? '').toString(),
-        strMeal: (json['strMeal'] ?? '').toString(),
-        strCategory: _optionalText(category ?? json['strCategory']),
-        strArea: _optionalText(area ?? json['strArea']),
-        strMealThumb: (json['strMealThumb'] ?? '').toString(),
-      );
+    Map<String, dynamic> json, {
+    String? category,
+    String? area,
+  }) => MealModel(
+    idMeal: (json['idMeal'] ?? '').toString(),
+    strMeal: (json['strMeal'] ?? '').toString(),
+    strCategory: _optionalText(category ?? json['strCategory']),
+    strArea: _optionalText(area ?? json['strArea']),
+    strMealThumb: (json['strMealThumb'] ?? '').toString(),
+  );
 
   factory MealModel.fromDbMap(Map<String, Object?> map) => MealModel(
     idMeal: (map['idMeal'] ?? '').toString(),
@@ -117,7 +102,6 @@ class MealModel {
     'detailsLoaded': detailsLoaded ? 1 : 0,
   };
 
-  /// Full copy (with ingredients) for the small key/value cache.
   Map<String, dynamic> toCacheMap() => {
     ...toDbMap(),
     'ingredients': ingredients.map((i) => i.toJson()).toList(),

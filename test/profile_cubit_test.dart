@@ -22,7 +22,6 @@ class _MockUserInfo extends Mock implements UserInfo {}
 class _MockMealNotificationService extends Mock
     implements MealNotificationService {}
 
-/// بيخلي getApplicationDocumentsDirectory ترجع فولدر مؤقت.
 class _FakePathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
   _FakePathProvider(this.path);
@@ -80,7 +79,6 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
-  /// بيعمل cubit وبيقفله لوحده في الـ tearDown.
   ProfileCubit makeCubit(SharedPreferencesWithCache prefs) {
     final cubit = ProfileCubit(
       prefs,
@@ -94,9 +92,6 @@ void main() {
   File pic(String name) =>
       File('${tmp.path}/$name')..writeAsBytesSync([1, 2, 3, 4]);
 
-  // ---------------------------------------------------------------------------
-  // Reminder times (التيستات الأصلية)
-  // ---------------------------------------------------------------------------
 
   test('loads the default reminder times', () async {
     final prefs = await makeTestPrefs();
@@ -186,9 +181,6 @@ void main() {
     expect(await update, isTrue);
   });
 
-  // ---------------------------------------------------------------------------
-  // Profile (جديد)
-  // ---------------------------------------------------------------------------
 
   group('nameFor', () {
     test('uses the display name first', () {
@@ -263,6 +255,26 @@ void main() {
     expect(cubit.state.themeMode, ThemeMode.dark);
     expect(prefs.getString('themeMode'), 'dark');
   });
+
+  test(
+    'disabling meal notifications updates the service and profile state',
+    () async {
+      final prefs = await makeTestPrefs(
+        initial: {ProfileCubit.notificationsKey: true},
+      );
+      when(
+        () => notifications.setEnabled(false),
+      ).thenAnswer((_) async => false);
+      final cubit = makeCubit(prefs);
+
+      final enabled = await cubit.setNotificationsEnabled(false);
+
+      expect(enabled, isFalse);
+      expect(cubit.state.notificationsEnabled, isFalse);
+      expect(prefs.getBool(ProfileCubit.notificationsKey), isFalse);
+      verify(() => notifications.setEnabled(false)).called(1);
+    },
+  );
 
   group('profile photo', () {
     test('starts without a photo', () async {

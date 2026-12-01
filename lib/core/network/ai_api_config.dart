@@ -1,4 +1,3 @@
-
 class AiApiConfig {
   AiApiConfig._();
 
@@ -14,8 +13,7 @@ class AiApiConfig {
   }
 
   static const String mealAnalysisPath = 'api/ai/meal-analysis';
-  static const String healthyAlternativesPath =
-      'api/ai/healthy-alternatives';
+  static const String healthyAlternativesPath = 'api/ai/healthy-alternatives';
 
   static bool get isConfigured {
     final uri = Uri.tryParse(baseUrl);

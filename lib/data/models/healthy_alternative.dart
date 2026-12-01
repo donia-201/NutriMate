@@ -1,4 +1,3 @@
-
 import 'ai_recipe_model.dart';
 
 class HealthyAlternative {

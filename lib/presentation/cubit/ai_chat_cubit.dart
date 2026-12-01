@@ -7,8 +7,7 @@ import '../../data/repositories/ai_repository.dart';
 import 'ai_chat_state.dart';
 
 class AiChatCubit extends Cubit<AiChatState> {
-  AiChatCubit({required this._repository})
-    : super(const AiChatState());
+  AiChatCubit({required this._repository}) : super(const AiChatState());
 
   final AiRepository _repository;
 

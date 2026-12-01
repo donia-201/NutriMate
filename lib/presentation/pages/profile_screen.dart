@@ -22,7 +22,6 @@ class ProfileScreen extends StatelessWidget {
 
   const ProfileScreen({super.key, this.onDestinationChanged});
 
-
   void _openEditProfile(BuildContext context) => Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => const EditProfileScreen()),
@@ -41,7 +40,7 @@ class ProfileScreen extends StatelessWidget {
       );
       if (!confirmed || !context.mounted) return;
 
-      // لازم نرجع للـ root الأول، وإلا الشاشة هتفضل فوق الـ AuthGate
+      // Clear pushed routes before auth state redirects to the sign-in flow.
       Navigator.of(context).popUntil((route) => route.isFirst);
       await FirebaseAuth.instance.signOut();
     } finally {
@@ -52,16 +51,6 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _setDarkMode(BuildContext context, bool enabled) async {
     if (!_pendingProfileActions.add('theme')) return;
     try {
-      if (!enabled) {
-        final confirmed = await showActionConfirmationDialog(
-          context,
-          title: 'Disable dark mode?',
-          message: 'Switch NutriMate to its light theme?',
-          confirmLabel: 'Disable',
-          icon: Icons.dark_mode_outlined,
-        );
-        if (!confirmed || !context.mounted) return;
-      }
       await context.read<ProfileCubit>().setDarkMode(enabled);
     } finally {
       _pendingProfileActions.remove('theme');
@@ -75,11 +64,15 @@ class ProfileScreen extends StatelessWidget {
         final confirmed = await showActionConfirmationDialog(
           context,
           title: 'Disable meal notifications?',
-          message: 'Pause meal reminders?',
+          message:
+              "Planned meals won't trigger reminders while notifications are off. "
+              'Turn notifications back on anytime to resume reminders.',
           confirmLabel: 'Disable',
+          cancelLabel: 'Keep on',
           icon: Icons.notifications_outlined,
         );
-        if (!confirmed || !context.mounted) return;
+        if (!confirmed) return;
+        if (!context.mounted) return;
       }
 
       final granted = await context
@@ -131,7 +124,6 @@ class ProfileScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            // ---------- Header ----------
             AppCard(
               child: Row(
                 children: [
@@ -142,7 +134,11 @@ class ProfileScreen extends StatelessWidget {
                         ? FileImage(File(profile.photoPath!))
                         : null,
                     child: profile.photoPath == null
-                        ? Icon(Icons.person_outline, size: 36, color: c.onSurface)
+                        ? Icon(
+                            Icons.person_outline,
+                            size: 36,
+                            color: c.onSurface,
+                          )
                         : null,
                   ),
                   const SizedBox(width: 16),
@@ -184,7 +180,6 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // ---------- Menu (meals + dark mode + about + logout) ----------
             AppCard(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(
@@ -229,11 +224,18 @@ class ProfileScreen extends StatelessWidget {
                     },
                   ),
                   _MenuTile(Icons.history, 'Meal History', () async {
-                    if (!await requireSignedIn(context, feature: 'Meal history')) return;
+                    if (!await requireSignedIn(
+                      context,
+                      feature: 'Meal history',
+                    )) {
+                      return;
+                    }
                     if (!context.mounted) return;
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const MealHistoryPage()),
+                      MaterialPageRoute(
+                        builder: (_) => const MealHistoryPage(),
+                      ),
                     );
                   }),
                   SwitchListTile(
@@ -287,9 +289,6 @@ class ProfileScreen extends StatelessWidget {
 
             const MealReminderTimesCard(),
             const SizedBox(height: 16),
-
-            // ---------- Sync status ----------
-
           ],
         ),
       ),

@@ -11,9 +11,6 @@ import '../cubit/favorites_cubit.dart';
 
 enum _FavoritesView { all, grid, list }
 
-/// Favorite meals of the signed-in user.
-/// Reads from the root-level [FavoritesCubit], which reloads by itself
-/// whenever the account changes.
 class FavoritesScreen extends StatefulWidget {
   final bool embedded;
 
@@ -49,9 +46,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return widget.embedded ? content : Scaffold(body: content);
   }
 
-  // ---------------------------------------------------------------------------
-  // Header + filters
-  // ---------------------------------------------------------------------------
 
   Widget _header(BuildContext context, ColorScheme c) => Padding(
     padding: const EdgeInsets.fromLTRB(8, 12, 20, 0),
@@ -128,9 +122,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Body
-  // ---------------------------------------------------------------------------
 
   Widget _body(BuildContext context, FavoritesState state, ColorScheme c) {
     if (isGuestUser()) {
@@ -267,9 +258,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   );
 }
 
-// -----------------------------------------------------------------------------
-// Shared helpers
-// -----------------------------------------------------------------------------
 
 String _meta(MealModel meal) => [meal.strCategory, meal.strArea]
     .whereType<String>()
@@ -399,11 +387,7 @@ class _HeartButtonState extends State<_HeartButton> {
   );
 }
 
-// -----------------------------------------------------------------------------
-// Cards
-// -----------------------------------------------------------------------------
 
-/// Big card used for the first meal in the "All" view.
 class _FeaturedCard extends StatelessWidget {
   final MealModel meal;
   const _FeaturedCard({required this.meal});
@@ -466,7 +450,6 @@ class _FeaturedCard extends StatelessWidget {
   }
 }
 
-/// Compact row used in the "All" (after the first) and "List" views.
 class _MealTile extends StatelessWidget {
   final MealModel meal;
   const _MealTile({required this.meal});
@@ -523,7 +506,6 @@ class _MealTile extends StatelessWidget {
   }
 }
 
-/// Card used in the "Grid" view.
 class _GridCard extends StatelessWidget {
   final MealModel meal;
   const _GridCard({required this.meal});

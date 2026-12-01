@@ -7,7 +7,7 @@ import '../../core/app_widgets.dart';
 import '../../core/guest_guard.dart';
 import '../../core/network/ai_api_config.dart';
 import '../../core/network/dio_client.dart';
-import '../../data/dataresource/ai_remote_darasource.dart';
+import '../../data/dataresource/ai_remote_data_source.dart';
 import '../../data/dataresource/local_database_service.dart';
 import '../../data/dataresource/meal_api_services.dart';
 import '../../data/models/meal_model.dart';
@@ -52,8 +52,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
   String? _error;
   String? _detailsNotice;
 
-  /// Favorites live in [FavoritesCubit]. The details body is wrapped in a
-  /// BlocBuilder, so this is read again whenever the favorites change.
   bool get _isFavorite =>
       context.read<FavoritesCubit>().isFavorite(_meal.idMeal);
 
@@ -87,8 +85,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         }
       }
 
-      // Show the recipe right away; nutrition is an estimate that can take a
-      // few seconds, so it loads on its own and fills the card when ready.
+      // Show the recipe first; nutrition is estimated and loaded separately.
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -113,7 +110,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         _meal.ingredients,
       );
     } catch (_) {
-      // Nutrition is an estimate and may be unavailable for some ingredients.
+      // Nutrition is optional and may be unavailable for some ingredients.
     }
     if (!mounted) return;
     setState(() {
@@ -175,7 +172,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
 
     final tappedAt = DateTime.now();
 
-    // جاية من شاشة Log meal: رجّعي الميل للشاشة اللي فاتت وهي هتضيفها
     if (widget.logSession != null) {
       Navigator.of(context).pop(
         StagedMealEntry(meal: _meal, nutrition: _nutrition, eatenAt: tappedAt),
@@ -254,7 +250,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     super.dispose();
   }
 
-  // Hero image height and how far the title card overlaps its bottom edge.
   static const double _heroImageHeight = 180;
   static const double _heroOverlap = 48;
 
@@ -356,7 +351,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     );
   }
 
-  /// Photo with the title card overlapping its bottom edge.
   Widget _hero(ColorScheme colors, String meta) {
     Widget placeholder() => Container(
       height: _heroImageHeight,
@@ -455,8 +449,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     );
   }
 
-  /// Main call to action: opens the ingredients / steps / video screen.
-  /// The arrow sits at the side because the button opens a new screen.
   Widget _recipeDetailsButton() {
     return SizedBox(
       width: double.infinity,
@@ -619,7 +611,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     );
   }
 
-  /// One ring with the value inside, the name and "Target not set" below.
   Widget _macro(ColorScheme colors, String label, double? value, String unit) {
     final display = value == null
         ? '-'

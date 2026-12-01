@@ -39,9 +39,6 @@ void main() {
 
   tearDown(() => session.dispose());
 
-  // ---------------------------------------------------------------------------
-  // stageMeal
-  // ---------------------------------------------------------------------------
 
   group('stageMeal', () {
     test('adds an entry and notifies listeners', () {
@@ -87,9 +84,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // removeEntryAt / clear
-  // ---------------------------------------------------------------------------
 
   group('removeEntryAt / clear', () {
     test('removes the entry and ignores a bad index', () {
@@ -113,9 +107,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // updateSelectedDateTime
-  // ---------------------------------------------------------------------------
 
   test('updateSelectedDateTime changes every staged entry', () {
     session.stageMeal(_meal('1'), eatenAt: DateTime(2026, 11, 30, 12));
@@ -128,9 +119,6 @@ void main() {
     expect(session.entries.every((e) => e.eatenAt == newTime), isTrue);
   });
 
-  // ---------------------------------------------------------------------------
-  // confirmAll
-  // ---------------------------------------------------------------------------
 
   group('confirmAll', () {
     test('logs every entry under the uid, then clears the session', () async {
@@ -218,7 +206,6 @@ void main() {
         throwsA(isA<LocalDatabaseException>()),
       );
 
-      // الأولى اتسجلت واتشالت، والتانية لسه مستنية
       expect(session.entries.map((e) => e.meal.idMeal), ['2']);
     });
 

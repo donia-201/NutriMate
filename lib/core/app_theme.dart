@@ -18,21 +18,19 @@ class AppColors {
   static const Color warning = Color(0xFFFFA500);
   static const Color white = Colors.white;
   static const Color border = Color(0xFFCFC9B8);
-  static const Color inputBeige = Color(0xFFEFE2CD); // جديد: لون حقل الكتابة في الـ Light
+  static const Color inputBeige = Color(0xFFEFE2CD);
 
-  // ---------- Dark ----------
   static const Color darkBackground = Color(
     0xFF1E1F18,
-  ); // background/cream (dark)
-  static const Color darkSurface = Color(0xFF303229); // surface/white (dark)
-  static const Color darkElevated = Color(0xFF33332B); // surface-elevated
+  );
+  static const Color darkSurface = Color(0xFF303229);
+  static const Color darkElevated = Color(0xFF33332B);
   static const Color darkTextPrimary = Color(0xFFF6EDDC);
   static const Color darkTextSecondary = Color(0xFFC9C4B0);
-  static const Color darkAccent = Color(0xFF9DB5A0); // accent-primary
+  static const Color darkAccent = Color(0xFF9DB5A0);
   static const Color darkTextOnAccent = Color(0xFF1C1B18);
   static const Color darkBorder = Color(0xFF3D3F33);
 
-  // ---------- Favorite heart ----------
   static const Color heart = accentHeart;
 }
 
@@ -107,7 +105,7 @@ class AppTheme {
       onSurfaceVariant: AppColors.darkTextSecondary,
       outline: AppColors.darkBorder,
       error: AppColors.error,
-      surfaceContainerHighest: AppColors.darkElevated, // جديد
+      surfaceContainerHighest: AppColors.darkElevated,
       surfaceTint: Colors.transparent,
     ),
     textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
@@ -176,14 +174,14 @@ class AppTheme {
     scaffoldBackgroundColor: AppColors.background,
     colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryGreen)
         .copyWith(
-      primary: AppColors.primaryGreen, // جديد
-      onPrimary: AppColors.buttonText, // جديد
-      surface: AppColors.surface,
-      onSurface: AppColors.textDark,
-      onSurfaceVariant: AppColors.textMuted,
-      outline: AppColors.border,
-      surfaceContainerHighest: AppColors.inputBeige, // جديد
-    ),
+          primary: AppColors.primaryGreen,
+          onPrimary: AppColors.buttonText,
+          surface: AppColors.surface,
+          onSurface: AppColors.textDark,
+          onSurfaceVariant: AppColors.textMuted,
+          outline: AppColors.border,
+          surfaceContainerHighest: AppColors.inputBeige,
+        ),
     textTheme: GoogleFonts.poppinsTextTheme(),
     listTileTheme: ListTileThemeData(
       tileColor: AppColors.surface,
