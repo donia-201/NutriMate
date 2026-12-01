@@ -1,17 +1,5 @@
 # NutriMate
 
-## Download APK (Android)
-
-[![Download NutriMate APK](https://img.shields.io/badge/Android-Download%20APK-3DDC84?logo=android&logoColor=white)](https://drive.google.com/uc?export=download&id=1sdhzovNaNAIJJr8nWlPy2mIRgMuFxps1)
-
-To install the APK on Android:
-
-1. Download the APK to your device.
-2. If prompted, allow your browser or file manager to install apps from this source.
-3. Open the downloaded APK and follow the installation prompts.
-
-Only install APKs from a source you trust.
-
 ## Project Overview
 
 NutriMate is a Flutter app for discovering meals and building healthier eating habits. Explore recipes, plan meals, record what you eat, and review nutrition insights in one place.
@@ -124,3 +112,15 @@ flutter build apk --release
 ```
 
 The generated APK is normally written to `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Download APK (Android)
+
+[![Download NutriMate APK](https://img.shields.io/badge/Android-Download%20APK-3DDC84?logo=android&logoColor=white)](https://drive.google.com/uc?export=download&id=1sdhzovNaNAIJJr8nWlPy2mIRgMuFxps1)
+
+To install the APK on Android:
+
+1. Download the APK to your device.
+2. If prompted, allow your browser or file manager to install apps from this source.
+3. Open the downloaded APK and follow the installation prompts.
+
+Only install APKs from a source you trust.
