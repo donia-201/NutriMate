@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/guest_guard.dart';
-import '../../core/utils/app_colors.dart';
 import '../../data/dataresource/local_database_service.dart';
 import 'insights_page.dart';
 
@@ -127,8 +126,8 @@ class _MealHistoryPageState extends State<MealHistoryPage> {
                     onPressed: () => Navigator.of(context)
                         .popUntil((route) => route.isFirst),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryGreen,
-                      foregroundColor: AppColors.buttonText,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),

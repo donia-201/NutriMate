@@ -390,7 +390,9 @@ class _LogMealPageState extends State<LogMealPage> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryGreen.withValues(alpha: 0.14),
+                      color: Theme.of(context).colorScheme.primary.withValues(
+                        alpha: 0.14,
+                      ),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -420,10 +422,13 @@ class _LogMealPageState extends State<LogMealPage> {
                       onPressed:
                       entries.isEmpty ? null : _openConfirmation,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: AppColors.buttonText,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
                         disabledBackgroundColor:
-                        AppColors.primaryGreen.withValues(alpha: 0.45),
+                            Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withValues(alpha: 0.45),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
@@ -692,8 +697,8 @@ class _ConfirmLogMealPageState extends State<ConfirmLogMealPage> {
                       onPressed:
                       _submitting ? null : _confirmConsumedMeal,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: AppColors.buttonText,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
