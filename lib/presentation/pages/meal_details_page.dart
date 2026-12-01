@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,6 +45,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
   late MealModel _meal;
   NutritionModel? _nutrition;
   bool _isLoading = true;
+  bool _isNutritionLoading = false;
   bool _isSavingFavorite = false;
   bool _isLogging = false;
   String? _error;
@@ -83,22 +86,16 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         }
       }
 
-      NutritionModel? nutrition;
-      if (_meal.ingredients.isNotEmpty) {
-        try {
-          nutrition = await _nutritionRepository.calculateMealNutrition(
-            _meal.ingredients,
-          );
-        } catch (_) {
-          // Nutrition is an estimate and may be unavailable for some ingredients.
-        }
-      }
-
+      // Show the recipe right away; nutrition is an estimate that can take a
+      // few seconds, so it loads on its own and fills the card when ready.
       if (!mounted) return;
       setState(() {
-        _nutrition = nutrition;
         _isLoading = false;
+        _isNutritionLoading = _meal.ingredients.isNotEmpty;
       });
+      if (_meal.ingredients.isNotEmpty) {
+        unawaited(_loadNutrition());
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -106,6 +103,22 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _loadNutrition() async {
+    NutritionModel? nutrition;
+    try {
+      nutrition = await _nutritionRepository.calculateMealNutrition(
+        _meal.ingredients,
+      );
+    } catch (_) {
+      // Nutrition is an estimate and may be unavailable for some ingredients.
+    }
+    if (!mounted) return;
+    setState(() {
+      _nutrition = nutrition;
+      _isNutritionLoading = false;
+    });
   }
 
   Future<void> _toggleFavorite() async {
@@ -259,9 +272,7 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
-        onTap: (_) {
-          Navigator.maybePop(context);
-        },
+        onTap: (index) => BottomNavBar.goToTab(context, index),
       ),
     );
   }
@@ -312,6 +323,8 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             ),
           ),
         _nutritionCard(colors),
+        const SizedBox(height: 14),
+        _recipeDetailsButton(),
         const SizedBox(height: 10),
         _plannerButton(),
         const SizedBox(height: 10),
@@ -338,34 +351,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
         ),
         const SizedBox(height: 10),
         _aiButton(colors),
-        const SizedBox(height: 12),
-        InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => CookingDetailsPage(meal: _meal)),
-          ),
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Ingredients, steps & cooking video',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.arrow_downward,
-                  size: 13,
-                  color: colors.onSurfaceVariant,
-                ),
-              ],
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -469,10 +454,46 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
     );
   }
 
-  Widget _plannerButton() {
+  /// Main call to action: opens the ingredients / steps / video screen.
+  /// The arrow sits at the side because the button opens a new screen.
+  Widget _recipeDetailsButton() {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => CookingDetailsPage(meal: _meal)),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AiStyle.sage(context),
+          foregroundColor: AiStyle.onSage(context),
+          elevation: 0,
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AiStyle.innerRadius),
+          ),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'View Recipe Details',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+            SizedBox(width: 6),
+            Icon(Icons.chevron_right, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _plannerButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: _outlinedAction(
+        Theme.of(context).colorScheme,
+        label: 'Add to Planner',
         onPressed: () async {
           await showAddToPlannerSheet(
             context,
@@ -481,20 +502,6 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             calories: _nutrition?.calories?.round() ?? 0,
           );
         },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AiStyle.sage(context),
-          foregroundColor: AiStyle.onSage(context),
-          elevation: 0,
-          minimumSize: const Size(0, 47),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AiStyle.innerRadius),
-          ),
-        ),
-        child: const Text(
-          'Add to Planner',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
       ),
     );
   }
@@ -565,7 +572,18 @@ class _MealDetailsPageState extends State<MealDetailsPage> {
             ),
           ),
           const SizedBox(height: 14),
-          if (nutrition == null)
+          if (_isNutritionLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+              ),
+            )
+          else if (nutrition == null)
             Text(
               'Nutrition information is currently unavailable.',
               style: TextStyle(color: colors.onSurfaceVariant),

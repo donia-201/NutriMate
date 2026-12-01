@@ -60,7 +60,7 @@ class LocalDatabaseService {
 
     return openDatabase(
       p.join(path, 'nutrimate_home.db'),
-      version: 6,
+      version: 7,
 
       onCreate: (db, version) async {
         await db.execute('''
@@ -83,6 +83,7 @@ class LocalDatabaseService {
         await _createLoggedMealsTable(db);
         await _createMealLogsTable(db);
         await _createAppNotificationsTable(db);
+        await _createAppCacheTable(db);
       },
 
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -103,6 +104,9 @@ class LocalDatabaseService {
         }
         if (oldVersion < 6) {
           await _createAppNotificationsTable(db);
+        }
+        if (oldVersion < 7) {
+          await _createAppCacheTable(db);
         }
       },
     );
@@ -609,6 +613,39 @@ class LocalDatabaseService {
       whereArgs: [uid],
     );
     notificationsRevision.value++;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Small key/value cache (nutrition results, meal of the day).
+  // ---------------------------------------------------------------------------
+
+  Future<void> _createAppCacheTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_cache (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updatedAt INTEGER NOT NULL
+      )
+    ''');
+  }
+
+  Future<String?> getCacheValue(String key) async {
+    final rows = await (await database).query(
+      'app_cache',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['value'] as String?;
+  }
+
+  Future<void> putCacheValue(String key, String value) async {
+    await (await database).insert('app_cache', {
+      'key': key,
+      'value': value,
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> close() async {

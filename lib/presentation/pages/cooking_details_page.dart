@@ -86,6 +86,7 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final ingredients = widget.meal.ingredients;
+    final videoId = _videoId;
 
     final visibleIngredients = _showAllIngredients
         ? ingredients
@@ -108,6 +109,12 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
           24,
         ),
         children: [
+          // TheMealDB has one video for the whole recipe, so it sits at the
+          // top of the screen where it is easy to see.
+          if (videoId != null) ...[
+            MealVideoPlayer(videoId: videoId),
+            const SizedBox(height: 16),
+          ],
           _sectionHeader(colors, 'Ingredients', trailing: '1 serving'),
           const SizedBox(height: 10),
           if (ingredients.isEmpty)
@@ -149,9 +156,7 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
-        onTap: (_) {
-          Navigator.maybePop(context);
-        },
+        onTap: (index) => BottomNavBar.goToTab(context, index),
       ),
     );
   }
@@ -283,12 +288,6 @@ class _CookingDetailsPageState extends State<CookingDetailsPage> {
                   ),
                   if (expanded) ...[
                     const SizedBox(height: 12),
-                    // TheMealDB has one video for the whole recipe and no
-                    // timestamps, so it is placed in the first step.
-                    if (index == 0 && _videoId != null) ...[
-                      MealVideoPlayer(videoId: _videoId),
-                      const SizedBox(height: 12),
-                    ],
                     Text(
                       step,
                       style: TextStyle(

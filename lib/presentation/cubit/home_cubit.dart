@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -60,6 +61,8 @@ class HomeCubit extends Cubit<HomeState> {
   bool _refreshing = false;
 
   Future<void> initialize() async {
+    // Wake the nutrition server while the rest of Home is loading.
+    unawaited(_nutritionRepository.warmUp());
     try {
       final favorites = _favorites.state.meals;
       final cached = await _database.getCachedMeals();
@@ -122,34 +125,50 @@ class HomeCubit extends Cubit<HomeState> {
     emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
-      final meal = await _api.getRandomMeal();
-      final categories = await _api.getCategories();
-      final popular = await _api.getPopularMeals();
-      final fetched = <MealModel>[?meal, ...popular];
-      await _database.cacheMeals(fetched);
+      // Everything starts at the same time instead of one after the other.
+      final categoriesFuture = _api.getCategories();
+      final popularFuture = _api.getPopularMeals();
+      // Avoid "unhandled error" if these fail while the meal is awaited.
+      unawaited(categoriesFuture.then((_) {}, onError: (_) {}));
+      unawaited(popularFuture.then((_) {}, onError: (_) {}));
+
+      // Meal of the Day: one meal per day (kept locally), a new one tomorrow.
+      final meal = await _mealOfTheDay();
       if (isClosed) return;
-      final favorites = _favorites.state.meals;
 
-      final selectedMeal = meal ?? state.mealOfDay;
-
+      // Show the meal and start its nutrition now, without waiting for the
+      // categories and popular lists.
       emit(
         state.copyWith(
-          isLoading: false,
           isOnline: true,
-          mealOfDay: selectedMeal,
-          categories: categories.isNotEmpty ? categories : state.categories,
-          popularMeals: popular.isNotEmpty ? popular : state.popularMeals,
-          favorites: favorites,
-          clearError: true,
+          mealOfDay: meal ?? state.mealOfDay,
           clearNutrition: true,
           clearNutritionError: true,
           isNutritionLoading: false,
         ),
       );
-
+      final selectedMeal = meal ?? state.mealOfDay;
       if (selectedMeal != null) {
         unawaited(loadMealNutrition(selectedMeal));
       }
+
+      final categories = await categoriesFuture;
+      final popular = await popularFuture;
+      final fetched = <MealModel>[?meal, ...popular];
+      await _database.cacheMeals(fetched);
+      if (isClosed) return;
+      final favorites = _favorites.state.meals;
+
+      emit(
+        state.copyWith(
+          isLoading: false,
+          isOnline: true,
+          categories: categories.isNotEmpty ? categories : state.categories,
+          popularMeals: popular.isNotEmpty ? popular : state.popularMeals,
+          favorites: favorites,
+          clearError: true,
+        ),
+      );
     } catch (_) {
       List<MealModel> cached = const [];
       try {
@@ -175,6 +194,34 @@ class HomeCubit extends Cubit<HomeState> {
     } finally {
       _refreshing = false;
     }
+  }
+
+  String get _todayKey {
+    final now = DateTime.now();
+    final m = now.month.toString().padLeft(2, '0');
+    final d = now.day.toString().padLeft(2, '0');
+    return 'mealOfDay:${now.year}-$m-$d';
+  }
+
+  /// Returns today's meal from local storage, or asks the API for a random
+  /// one the first time it is needed today and keeps it for the whole day.
+  Future<MealModel?> _mealOfTheDay() async {
+    try {
+      final raw = await _database.getCacheValue(_todayKey);
+      if (raw != null) {
+        return MealModel.fromCacheMap(
+          Map<String, dynamic>.from(jsonDecode(raw) as Map),
+        );
+      }
+    } catch (_) {}
+
+    final meal = await _api.getRandomMeal();
+    if (meal != null) {
+      try {
+        await _database.putCacheValue(_todayKey, jsonEncode(meal.toCacheMap()));
+      } catch (_) {}
+    }
+    return meal;
   }
 
   Future<void> loadMealNutrition(MealModel meal) async {

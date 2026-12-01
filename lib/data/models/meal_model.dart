@@ -117,6 +117,36 @@ class MealModel {
     'detailsLoaded': detailsLoaded ? 1 : 0,
   };
 
+  /// Full copy (with ingredients) for the small key/value cache.
+  Map<String, dynamic> toCacheMap() => {
+    ...toDbMap(),
+    'ingredients': ingredients.map((i) => i.toJson()).toList(),
+  };
+
+  factory MealModel.fromCacheMap(Map<String, dynamic> map) {
+    final base = MealModel.fromDbMap(Map<String, Object?>.from(map));
+    final list = (map['ingredients'] as List? ?? [])
+        .whereType<Map>()
+        .map(
+          (e) => MealIngredient(
+            name: (e['name'] ?? '').toString(),
+            measure: (e['measure'] ?? '').toString(),
+          ),
+        )
+        .toList();
+    return MealModel(
+      idMeal: base.idMeal,
+      strMeal: base.strMeal,
+      strCategory: base.strCategory,
+      strArea: base.strArea,
+      strMealThumb: base.strMealThumb,
+      strInstructions: base.strInstructions,
+      strYoutube: base.strYoutube,
+      detailsLoaded: base.detailsLoaded,
+      ingredients: list,
+    );
+  }
+
   MealModel mergeDetails(MealModel details) => MealModel(
     idMeal: idMeal,
     strMeal: details.strMeal.isNotEmpty ? details.strMeal : strMeal,

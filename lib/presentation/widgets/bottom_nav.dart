@@ -10,6 +10,16 @@ class BottomNavBar extends StatelessWidget {
     required this.onTap,
   });
 
+  /// Home listens to this. Any screen pushed above Home can ask Home to show
+  /// another tab; Home resets it to null after handling it.
+  static final ValueNotifier<int?> requestedTab = ValueNotifier<int?>(null);
+
+  /// Closes every screen above Home, then asks Home to show tab [index].
+  static void goToTab(BuildContext context, int index) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    requestedTab.value = index;
+  }
+
   void _handleNavigation(BuildContext context, int index) {
     onTap(index);
   }
