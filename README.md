@@ -4,10 +4,6 @@
 
 [![Download NutriMate APK](https://img.shields.io/badge/Android-Download%20APK-3DDC84?logo=android&logoColor=white)](https://drive.google.com/uc?export=download&id=1sdhzovNaNAIJJr8nWlPy2mIRgMuFxps1)
 
-[Download NutriMate APK](https://drive.google.com/uc?export=download&id=1sdhzovNaNAIJJr8nWlPy2mIRgMuFxps1)
-
-> The download link is a placeholder. Replace it with the shareable link to the published APK.
-
 To install the APK on Android:
 
 1. Download the APK to your device.
